@@ -269,7 +269,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const enc=new TextEncoder();
 let pid=null;try{pid=sessionStorage.getItem('wl_pid')}catch(e){}
-if(!pid||!/^[a-z0-9]{8}$/.test(pid)){pid=(Math.random().toString(36).slice(2)+'00000000').slice(0,8);try{sessionStorage.setItem('wl_pid',pid)}catch(e){}}
+if(!pid||!/^p[a-z0-9]{7}$/.test(pid)){pid='p'+(Math.random().toString(36).slice(2)+'0000000').slice(0,7);try{sessionStorage.setItem('wl_pid',pid)}catch(e){}}
 try{$('#nm').value=localStorage.getItem('wl_nm')||''}catch(e){}
 const h0=(location.hash||'').slice(1).toLowerCase();if(/^[a-z0-9]{3,8}$/.test(h0))$('#jc').value=h0;
 let room=null,R=null,code='',peers=[],myP={},G=null,lastG=null,rr=-1,vr=-1,sel=[],chatSig='',unsub=[];
@@ -292,7 +292,7 @@ function list(){
   if(R&&myP.pid&&!m.has(pid))m.set(pid,{pid,nm:myP.nm,p:myP,u:0});
   return[...m.values()];
 }
-function hostOf(ps){return ps.filter(x=>x.p.host&&x.p.g&&typeof x.p.g==='object').sort((a,b)=>(a.p.since||0)-(b.p.since||0)||(a.pid<b.pid?-1:1))[0]||null}
+function hostOf(ps){return ps.filter(x=>x.p.host&&x.p.g&&typeof x.p.g==='object').sort((a,b)=>((+b.p.g.ts||0)-(+a.p.g.ts||0))||((a.p.since||0)-(b.p.since||0))||(a.pid<b.pid?-1:1))[0]||null}
 const qOf=g=>Array.isArray(g.cq)&&g.cq.length===2?g.cq.map(String):(Q[g.q]||Q[0]);
 const pl=()=>Array.isArray(G&&G.pl)?G.pl:[];
 const nameOf=(id,ps)=>{const x=ps.find(y=>y.pid===id);if(x)return x.nm;const e=pl().find(a=>a[0]===id);return e?String(e[1]):'?'};
@@ -309,12 +309,13 @@ function tick(){
     render(ps,h,me);
   }finally{busy=false}
 }
-function setG(g){setP({g})}
+function setG(g){setP({g:{...g,ts:Date.now()}})}
+function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
 function hostLogic(ps){
   const here=new Set(ps.map(x=>x.pid));const act=pl().filter(a=>here.has(a[0]));
   const get=id=>ps.find(y=>y.pid===id).p;
-  if(G.ph==='answer'&&act.length&&act.every(a=>{const p=get(a[0]);return p.ans&&p.ans.r===G.r})){setG({...G,ph:'reveal'});return true}
-  if(G.ph==='vote'&&act.length&&act.every(a=>{const p=get(a[0]);return p.vote&&p.vote.r===G.r})){finish(ps);return true}
+  if(G.ph==='answer'&&act.length&&act.every(a=>{const p=get(a[0]);return p.ans&&p.ans.r===G.id})){setG({...G,ph:'reveal'});return true}
+  if(G.ph==='vote'&&act.length&&act.every(a=>{const p=get(a[0]);return p.vote&&p.vote.r===G.id})){finish(ps);return true}
   return false;
 }
 function startRound(){
@@ -322,7 +323,7 @@ function startRound(){
   const players=ps.map(x=>[x.pid,x.nm]);
   if(players.length<3){$('#startnote').textContent='Ihr braucht mindestens 3 Spieler.';return}
   const k=Math.max(1,Math.min(+$('#k').value||1,players.length-2));
-  const ids=players.map(a=>a[0]).sort(()=>Math.random()-.5);
+  const ids=shuffle(players.map(a=>a[0]));
   const c1=$('#cq1').value.trim(),c2=$('#cq2').value.trim();
   let sid=$('#setsel').value||'std';const st=sets.find(s=>s.id===sid);
   if(!st||!st.pairs.length)sid='std';
@@ -331,11 +332,11 @@ function startRound(){
   if(c1&&c2){cq=[c1,c2];$('#cq1').value='';$('#cq2').value=''}
   else{if(u.length>=pool.length)u=[];const free=pool.map((_,i)=>i).filter(i=>!u.includes(i));const i=free[Math.floor(Math.random()*free.length)];u.push(i);
     if(sid==='std')q=i;else cq=pool[i].slice()}
-  setG({ph:'answer',r:(g0.r||0)+1,q,cq,imp:ids.slice(0,k),k,pl:players,sc:g0.sc||{},u,sid});
+  setG({ph:'answer',r:(g0.r||0)+1,id:Math.random().toString(36).slice(2,10),q,cq,imp:ids.slice(0,k),k,pl:players,sc:g0.sc||{},u,sid});
 }
 function finish(ps){
   const imp=new Set(G.imp||[]),ids=pl().map(a=>a[0]),vv={},sc={...(G.sc||{})};
-  for(const id of ids){const x=ps.find(y=>y.pid===id);const v=x&&x.p.vote;if(v&&v.r===G.r&&Array.isArray(v.v))vv[id]=v.v.filter(t=>ids.includes(t)&&t!==id).slice(0,G.k)}
+  for(const id of ids){const x=ps.find(y=>y.pid===id);const v=x&&x.p.vote;if(v&&v.r===G.id&&Array.isArray(v.v))vv[id]=v.v.filter(t=>ids.includes(t)&&t!==id).slice(0,G.k)}
   const honest=ids.filter(i=>!imp.has(i));
   for(const hn of honest)sc[hn]=(sc[hn]||0)+(vv[hn]||[]).filter(t=>imp.has(t)).length;
   for(const l of imp)sc[l]=(sc[l]||0)+honest.filter(hn=>!(vv[hn]||[]).includes(l)).length;
@@ -356,9 +357,9 @@ function render(ps,h,me){
   if(G)nhT=0;else{if(!nhT){nhT=Date.now();setTimeout(tick,4200)}}
   const wait=!G&&Date.now()-nhT<4000;$('#takeover').classList.toggle('hide',wait);$('#nohosttitle').textContent=wait?'Verbinde…':'Kein Spielleiter da';
   show('p-'+(ph==='vote'?'reveal':ph));
-  $('#chat').classList.toggle('hide',ph==='answer'||ph==='nohost');
+  $('#chat').classList.remove('hide');
   const inRound=pl().some(a=>a[0]===pid);
-  const answers=id=>{const x=ps.find(y=>y.pid===id);return x&&x.p.ans&&x.p.ans.r===G.r?String(x.p.ans.a||''):null};
+  const answers=id=>{const x=ps.find(y=>y.pid===id);return x&&x.p.ans&&x.p.ans.r===G.id?String(x.p.ans.a||''):null};
 
   if(ph==='lobby'){
     $('#lcode').textContent=code.toUpperCase();$('#lcount').textContent='('+ps.length+')';
@@ -374,7 +375,7 @@ function render(ps,h,me){
     $('#startbtn').disabled=ps.length<3;$('#startnote').textContent=ps.length<3?'Ihr braucht mindestens 3 Spieler.':'';
   }
   if(ph==='answer'){
-    if(G.r!==rr){rr=G.r;$('#ta').value='';$('#sent').textContent='';$('#send').textContent='Antwort abschicken'}
+    if(G.id!==rr){rr=G.id;$('#ta').value='';$('#sent').textContent='';$('#send').textContent='Antwort abschicken'}
     $('#aplay').classList.toggle('hide',!inRound);$('#aspect').classList.toggle('hide',inRound);
     const [real,fake]=qOf(G);$('#myq').textContent=(G.imp||[]).includes(pid)?fake:real;
     const done=pl().filter(a=>answers(a[0])!==null);
@@ -382,7 +383,7 @@ function render(ps,h,me){
   }
   if(ph==='reveal'||ph==='vote'){
     const [real,fake]=qOf(G),voting=ph==='vote';
-    if(G.r!==vr){vr=G.r;sel=[];$('#voted').textContent=''}
+    if(G.id!==vr){vr=G.id;sel=[];$('#voted').textContent=''}
     $('#realq').textContent=real;
     $('#ownq').textContent=inRound?'Deine Frage war: „'+((G.imp||[]).includes(pid)?fake:real)+'“':'';
     $('#votehint').textContent=voting?(G.k>1?`Es gibt ${G.k} Lügner. Tippe ${G.k} Antworten an.`:'Es gibt 1 Lügner. Tippe die verdächtige Antwort an.'):'Lest die Antworten und diskutiert im Chat.';
@@ -392,7 +393,7 @@ function render(ps,h,me){
     $('#votebox').classList.toggle('hide',!(voting&&inRound));
     $('#votebtn').disabled=sel.length!==Math.min(G.k,pl().length-1);
     $('#hostreveal').classList.toggle('hide',!me||voting);$('#hostvote').classList.toggle('hide',!me||!voting);
-    const vd=pl().filter(([id])=>{const x=ps.find(y=>y.pid===id);return x&&x.p.vote&&x.p.vote.r===G.r});
+    const vd=pl().filter(([id])=>{const x=ps.find(y=>y.pid===id);return x&&x.p.vote&&x.p.vote.r===G.id});
     $('#rstatus').textContent=voting?`${vd.length} von ${pl().length} haben abgestimmt.`:'';
   }
   if(ph==='result'){
@@ -421,11 +422,17 @@ async function enter(c,asHost){
   if(!n){$('#err').textContent='Bitte gib zuerst deinen Namen ein.';$('#nm').focus();return}
   if(!fdb){$('#err').textContent='Keine Verbindung zur Datenbank.';return}
   try{localStorage.setItem('wl_nm',n)}catch(e){}
+  $('#err').textContent='Verbinde…';$('#create').disabled=$('#join').disabled=true;
+  try{
+    if(asHost){for(let i=0;i<6;i++){if(!(await fdb.ref('rooms/'+c+'/players').once('value')).exists())break;c=newCode()}}
+    else if(!(await fdb.ref('rooms/'+c+'/players').once('value')).exists()){$('#err').textContent='Kein Spiel mit dem Code „'+c.toUpperCase()+'“ gefunden. Stimmt der Code?';$('#create').disabled=$('#join').disabled=false;return}
+  }catch(e){$('#err').textContent='Keine Verbindung zur Datenbank. Sind die Firebase-Regeln eingefügt?';$('#create').disabled=$('#join').disabled=false;return}
+  $('#create').disabled=$('#join').disabled=false;
   code=c;chatSig='';rr=vr=-1;sel=[];lastG=null;myP={};peers=[];
   const base=fdb.ref('rooms/'+c+'/players');meRef=base.child(pid);
   R={presence:patch=>meRef.update(patch)};
   try{location.hash=c}catch(e){}
-  setP(asHost?{pid,nm:n,since:Date.now(),host:true,g:fresh()}:{pid,nm:n,since:Date.now()});
+  setP(asHost?{pid,nm:n,since:Date.now(),host:true,g:{...fresh(),ts:Date.now()}}:{pid,nm:n,since:Date.now()});
   const onVal=base.on('value',snap=>{const v=snap.val()||{};peers=Object.keys(v).map(k=>({presence:v[k]||{},updatedAt:0,sameTab:k===pid}));tick()},()=>{$('#conn').textContent='Verbindung verloren. Lade die Seite neu.'});
   unsub.push(()=>base.off('value',onVal));
   const cRef=fdb.ref('.info/connected');
@@ -434,7 +441,8 @@ async function enter(c,asHost){
   unsub.push(()=>cRef.off('value',onC));
   $('#err').textContent='';
 }
-$('#create').onclick=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';enter(Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join(''),true)};
+const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';return Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join('')};
+$('#create').onclick=()=>enter(newCode(),true);
 $('#join').onclick=()=>{const c=$('#jc').value.trim().toLowerCase();if(!/^[a-z0-9]{3,8}$/.test(c)){$('#err').textContent='Der Code besteht aus 3–8 Buchstaben oder Zahlen.';return}enter(c,false)};
 $('#jc').onkeydown=e=>{if(e.key==='Enter')$('#join').click()};
 $('#leave').onclick=()=>{unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];const r=meRef;meRef=null;R=null;peers=[];myP={};G=null;
@@ -443,17 +451,17 @@ $('#leave').onclick=()=>{unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];const r
 $('#copylink').onclick=()=>{const u=location.origin+location.pathname+'#'+code;
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('#copylink').textContent='Link kopiert ✓'},()=>{$('#copylink').textContent=u});
   setTimeout(()=>{$('#copylink').textContent='Einladungslink kopieren'},4000)};
-$('#takeover').onclick=()=>setP({host:true,g:lastG?{...lastG}:fresh()});
+$('#takeover').onclick=()=>setP({host:true,g:{...(lastG||fresh()),ts:Date.now()}});
 $('#startbtn').onclick=startRound;
 $('#next').onclick=startRound;
 $('#tolobby').onclick=()=>setG({...G,ph:'lobby'});
 $('#tovote').onclick=()=>setG({...G,ph:'vote'});
 $('#forcereveal').onclick=()=>setG({...G,ph:'reveal'});
 $('#forceend').onclick=()=>finish(list());
-$('#send').onclick=()=>{const t=$('#ta').value.trim().slice(0,200);if(!t||!G)return;setP({ans:{r:G.r,a:t}});$('#sent').textContent='Gesendet ✓';$('#send').textContent='Antwort ändern'};
+$('#send').onclick=()=>{const t=$('#ta').value.trim().slice(0,200);if(!t||!G)return;setP({ans:{r:G.id,a:t}});$('#sent').textContent='Gesendet ✓';$('#send').textContent='Antwort ändern'};
 $('#alist').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||!G)return;const id=b.dataset.v,k=Math.min(G.k||1,pl().length-1);
   if(sel.includes(id))sel=sel.filter(x=>x!==id);else{sel.push(id);while(sel.length>k)sel.shift()}tick()};
-$('#votebtn').onclick=()=>{if(!G)return;setP({vote:{r:G.r,v:sel.slice()}});$('#voted').textContent='Abgestimmt ✓ (änderbar)'};
+$('#votebtn').onclick=()=>{if(!G)return;setP({vote:{r:G.id,v:sel.slice()}});$('#voted').textContent='Abgestimmt ✓ (änderbar)'};
 $('#cform').onsubmit=e=>{e.preventDefault();const t=$('#cin').value.trim().slice(0,160);if(!t||!R)return;$('#cin').value='';setP({chat:[...(myP.chat||[]),{t:Date.now(),x:t}].slice(-12)})};
 
 function renderSetList(){
