@@ -1,0 +1,28 @@
+{
+  "rules": {
+    "rooms": {
+      "$code": {
+        "players": {
+          ".read": true,
+          "$pid": {
+            ".write": true
+          }
+        }
+      }
+    },
+    "config": {
+      "owner": {
+        ".read": true,
+        ".write": "auth != null && !data.exists() && newData.val() === auth.uid"
+      }
+    },
+    "pubsets": {
+      ".read": true,
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid"
+    },
+    "drafts": {
+      ".read": "auth != null && root.child('config/owner').val() === auth.uid",
+      ".write": "auth != null && root.child('config/owner').val() === auth.uid"
+    }
+  }
+}

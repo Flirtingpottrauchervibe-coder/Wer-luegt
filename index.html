@@ -1,0 +1,553 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wer lügt?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: laut, verspielt, Partyabend unter Freunden
+   IDEA: ein Verhör-Kartenspiel – Fragekarten, Stempel, Verdächtigen-Liste
+   PICTURE: die Spielkarte selbst, groß und oben; Maskengesicht als Logo
+   COLOUR and TYPE: Verhörlampen-Gelb, Tinte, Signalrot; Rubik 900 / 400
+   LAYOUT: eine Spalte bis 680px, Karten mit Versatzschatten, Chat darunter */
+:root{color-scheme:light dark;--bg:light-dark(#ffd84a,#16130b);--card:light-dark(#fffdf4,#241f12);--ink:light-dark(#17140c,#fbf3dc);--mute:light-dark(#5e5434,#b8ab84);--red:light-dark(#d4301a,#ff6a4a);--line:light-dark(#17140c,#4a4026);--soft:light-dark(#fff1b8,#2f2816)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Rubik,system-ui,sans-serif;overflow-x:clip}
+h1,h2{font-weight:900;line-height:1.05;margin:0;text-wrap:balance}
+.wrap{max-width:680px;margin:0 auto;padding:16px max(4vw,14px) 48px}
+.card{background:var(--card);border:2.5px solid var(--line);border-radius:18px;box-shadow:5px 6px 0 var(--line);padding:20px;margin-bottom:20px}
+button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
+.btn{min-height:48px;padding:10px 20px;border-radius:14px;border:2.5px solid var(--line);background:var(--red);color:#fff;font-weight:600;cursor:pointer;box-shadow:3px 4px 0 var(--line)}
+.btn.alt{background:var(--card);color:var(--ink)}.btn:disabled{opacity:.45;cursor:default}
+.btn:active:not(:disabled){transform:translate(2px,3px);box-shadow:1px 1px 0 var(--line)}
+:focus-visible{outline:3px solid var(--red);outline-offset:2px}
+input,textarea,select{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--soft)}
+label{display:block;font-weight:600;margin:12px 0 6px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 180px}
+.mute{color:var(--mute);font-size:14px}.hide{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<style>
+header{display:flex;align-items:center;gap:12px;margin:4px 0 20px}
+header svg{width:58px;height:58px;flex:none}
+header h1{font-size:clamp(32px,8vw,48px)}
+.badge{margin-left:auto;text-align:right;font-size:13px;color:var(--mute)}
+.badge b{display:block;font:900 22px Rubik,sans-serif;color:var(--ink);letter-spacing:.08em}
+</style>
+<div class="wrap">
+<header>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="34" r="27" fill="var(--card)" stroke="var(--line)" stroke-width="3"/><path d="M9 29q23-12 46 0l-3 9q-8 4-14-1-6-3-12 0-6 5-14 1z" fill="var(--ink)"/><ellipse cx="22" cy="32" rx="4" ry="3" fill="var(--bg)"/><ellipse cx="42" cy="32" rx="4" ry="3" fill="var(--bg)"/><path d="M22 47q10 5 20-1" fill="none" stroke="var(--ink)" stroke-width="3" stroke-linecap="round"/><circle cx="52" cy="12" r="10" fill="var(--red)" stroke="var(--line)" stroke-width="2.5"/><text x="52" y="17" text-anchor="middle" font-family="Rubik" font-weight="900" font-size="14" fill="#fff">?</text></svg>
+  <h1>Wer lügt?</h1>
+  <div class="badge hide" id="badge">Spielcode<b id="bcode"></b></div>
+</header>
+
+<style>
+.start h2{font-size:28px;margin-bottom:6px}
+.rules{margin:0;padding-left:20px}.rules li{margin:4px 0}
+#err{color:var(--red);font-weight:600;min-height:1.5em;margin:10px 0 0}
+.lb{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--red);font-weight:600;text-decoration:underline;cursor:pointer}
+</style>
+<section id="s-start">
+  <div class="card start">
+    <h2>Eine Frage. Ein Lügner. Alle verdächtig.</h2>
+    <p class="mute">Alle Spieler öffnen diese Seite auf ihrem Handy.</p>
+    <label for="nm">Dein Name</label>
+    <input id="nm" maxlength="20" autocomplete="nickname" placeholder="z. B. Lena">
+    <div class="row" style="margin-top:16px"><button class="btn grow" id="create" disabled>Neues Spiel erstellen</button></div>
+    <label for="jc">Oder mit Spielcode beitreten</label>
+    <div class="row"><input id="jc" class="grow" maxlength="8" autocapitalize="off" placeholder="Code"><button class="btn alt" id="join" disabled>Beitreten</button></div>
+    <p id="err" role="status">Verbinde…</p>
+    <button class="btn alt ownonly hide" id="opensets" style="width:100%">Fragen-Sets erstellen & bearbeiten</button>
+    <p class="mute" id="authline" style="margin:12px 0 0"></p>
+  </div>
+  <div class="card">
+    <h2 style="font-size:22px;margin-bottom:8px">So geht's</h2>
+    <ol class="rules">
+      <li>Alle bekommen eine Frage und schreiben ihre Antwort ins Textfeld.</li>
+      <li>Der oder die Lügner bekommen heimlich eine <b>andere</b> Frage – und wissen das nicht sofort.</li>
+      <li>Dann wird die echte Frage mit allen Antworten aufgedeckt. Im Chat wird diskutiert.</li>
+      <li>Alle stimmen ab, wer gelogen hat. Am Ende wird alles aufgelöst.</li>
+    </ol>
+    <p class="mute">Punkte: Ehrliche bekommen 1 Punkt pro richtig erkanntem Lügner. Lügner bekommen 1 Punkt pro Ehrlichem, der sie nicht gewählt hat.</p>
+  </div>
+</section>
+
+<style>
+#s-sets h2{font-size:28px}
+.slist{list-style:none;margin:14px 0;padding:0;display:grid;gap:10px}
+.slist li{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}
+.slist li b{flex:1 1 160px;overflow-wrap:anywhere}
+.slist .btn{min-height:44px;padding:6px 14px}
+.pair{border:2px solid var(--line);border-radius:14px;padding:12px;margin-bottom:12px;background:var(--soft)}
+.pair .row{justify-content:space-between}.pair label{margin-top:6px}
+.pair input{background:var(--card)}
+.pno{font-weight:900}
+.del{background:none;border:0;color:var(--red);font-weight:600;cursor:pointer;min-height:44px;padding:0 6px}
+#setmsg{font-weight:600;min-height:1.5em}
+</style>
+<section id="s-sets" class="hide">
+  <div class="card" id="sets-list">
+    <h2>Deine Fragen-Sets</h2>
+    <p class="mute">Ein Fragenpaar besteht aus der Frage für alle und der Frage für die Lügner. Gute Paare haben die gleiche Art von Antwort, z. B. beide eine Zahl oder beide ein Ort.</p>
+    <p class="mute"><b>Privat</b>: nur du siehst das Set und kannst es spielen, wenn du das Spiel leitest. <b>Für alle</b>: alle Mitspieler können es sehen und als Spielleiter auswählen.</p>
+    <ul class="slist" id="slist"></ul>
+    <div class="row"><button class="btn grow" id="newset">Neues Set</button><button class="btn alt" id="closesets">Zurück</button></div>
+  </div>
+  <div class="card hide" id="sets-edit">
+    <label for="sname" style="margin-top:0">Name des Sets</label>
+    <input id="sname" maxlength="40" placeholder="z. B. Klassenfahrt">
+    <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="spub" style="width:24px;min-height:24px;height:24px;flex:none"> Für alle freigeben (sichtbar und spielbar)</label>
+    <h2 style="font-size:22px;margin:18px 0 10px">Fragenpaare <span id="pcount" class="mute"></span></h2>
+    <div id="pairs"></div>
+    <button class="btn alt" id="addpair" style="width:100%">+ Fragenpaar hinzufügen</button>
+    <details style="margin-top:14px"><summary style="cursor:pointer;font-weight:600">Viele Paare auf einmal einfügen</summary>
+      <p class="mute">Eine Zeile pro Paar, getrennt mit |<br>Beispiel: Wie viele Stunden schläfst du? | Wie viele Stunden zockst du?</p>
+      <textarea id="bulk" placeholder="Frage für alle | Frage für Lügner"></textarea>
+      <button class="btn alt" id="bulkadd" style="margin-top:8px">Übernehmen</button>
+    </details>
+    <p id="setmsg" role="status"></p>
+    <div class="row"><button class="btn grow" id="saveset">Speichern</button><button class="btn alt" id="canceledit">Abbrechen</button></div>
+  </div>
+</section>
+
+<style>
+.ph h2{font-size:clamp(24px,6vw,34px)}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;border:2px solid var(--line);background:var(--soft);margin-left:6px;white-space:nowrap}
+.tag.red{background:var(--red);color:#fff}
+.plist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
+.plist li{display:flex;align-items:center;gap:8px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}
+.plist .sc{margin-left:auto;font-weight:900;white-space:nowrap}
+.qcard{background:var(--ink);color:var(--bg);border-radius:16px;padding:22px 20px;margin:4px 0 16px;position:relative}
+.qcard small{display:block;font-size:13px;opacity:.75;margin-bottom:6px}
+.qcard p{margin:0;font-weight:900;font-size:clamp(22px,5.5vw,30px);line-height:1.15;text-wrap:balance}
+.big{font:900 clamp(44px,14vw,72px)/1 Rubik,sans-serif;letter-spacing:.1em;margin:6px 0}
+textarea{min-height:96px;resize:vertical}
+.ans{display:grid;gap:10px;margin:0;padding:0;list-style:none}
+.ans li{border:2px solid var(--line);border-radius:14px;background:var(--soft);padding:12px 14px}
+.ans .who{font-weight:600;font-size:14px;color:var(--mute)}.ans .txt{font-size:18px;overflow-wrap:anywhere}
+.ans button{all:unset;display:block;width:100%;cursor:pointer}
+.ans li.pick{border-color:var(--red);background:var(--card);box-shadow:0 0 0 3px var(--red)}
+.ans li.liar{border-color:var(--red);border-width:3px}
+.stamp{float:right;transform:rotate(-8deg);border:3px solid var(--red);color:var(--red);font-weight:900;padding:0 8px;border-radius:6px;margin-left:8px}
+.status{margin-top:12px}
+</style>
+<section id="s-game" class="hide">
+  <div id="p-nohost" class="card ph hide">
+    <h2 id="nohosttitle">Kein Spielleiter da</h2>
+    <p class="mute">Niemand leitet gerade dieses Spiel. Einer von euch kann übernehmen – der Spielstand bleibt erhalten, falls er bekannt ist.</p>
+    <button class="btn" id="takeover">Spiel leiten</button>
+  </div>
+
+  <div id="p-lobby" class="card ph hide">
+    <small class="mute">Spielcode – den anderen sagen</small>
+    <div class="big" id="lcode"></div>
+    <button class="btn alt" id="copylink" style="margin-bottom:14px">Einladungslink kopieren</button>
+    <h2 style="font-size:22px">Spieler <span id="lcount"></span></h2>
+    <ul class="plist" id="lplayers"></ul>
+    <div id="hostctl" class="hide">
+      <label for="setsel">Fragen-Set</label>
+      <select id="setsel"><option value="std">Standard (40 Fragen)</option></select>
+      <label for="k">Anzahl Lügner</label>
+      <select id="k"></select>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Eigenes Fragenpaar (optional)</summary>
+        <label for="cq1">Frage für alle</label><input id="cq1" maxlength="150" placeholder="Wie viele Stunden schläfst du?">
+        <label for="cq2">Frage für die Lügner</label><input id="cq2" maxlength="150" placeholder="Wie viele Stunden bist du am Handy?">
+      </details>
+      <div class="row" style="margin-top:16px"><button class="btn grow" id="startbtn">Runde starten</button></div>
+      <p class="mute" id="startnote"></p>
+    </div>
+    <button class="btn alt ownonly hide" id="opensets2" style="margin-top:12px">Fragen-Sets bearbeiten</button>
+    <p class="mute" id="waitnote">Warte, bis der Spielleiter die Runde startet…</p>
+  </div>
+
+  <div id="p-answer" class="card ph hide">
+    <div id="aplay">
+      <div class="qcard"><small>Runde <span class="rno"></span> · Deine Frage</small><p id="myq"></p></div>
+      <label for="ta">Deine Antwort</label>
+      <textarea id="ta" maxlength="200" placeholder="Schreib deine Antwort…"></textarea>
+      <div class="row" style="margin-top:12px"><button class="btn grow" id="send">Antwort abschicken</button><span id="sent" class="mute"></span></div>
+    </div>
+    <p id="aspect" class="hide">Diese Runde läuft schon. Du steigst in der nächsten Runde ein.</p>
+    <div class="status mute" id="astatus"></div>
+    <div class="row hostonly hide" style="margin-top:12px"><button class="btn alt" id="forcereveal">Ohne Rest aufdecken</button></div>
+  </div>
+
+  <div id="p-reveal" class="card ph hide">
+    <div class="qcard"><small>Runde <span class="rno"></span> · Die echte Frage war</small><p id="realq"></p></div>
+    <p class="mute" id="ownq"></p>
+    <p id="votehint" style="font-weight:600"></p>
+    <ul class="ans" id="alist"></ul>
+    <div id="votebox" class="hide">
+      <div class="row" style="margin-top:14px"><button class="btn grow" id="votebtn" disabled>Stimme abgeben</button><span id="voted" class="mute"></span></div>
+    </div>
+    <div class="status mute" id="rstatus"></div>
+    <div class="row hostonly hide" style="margin-top:14px" id="hostreveal"><button class="btn grow" id="tovote">Abstimmung starten</button></div>
+    <div class="row hostonly hide" style="margin-top:14px" id="hostvote"><button class="btn alt grow" id="forceend">Jetzt auflösen</button></div>
+  </div>
+
+  <div id="p-result" class="card ph hide">
+    <small class="mute">Runde <span class="rno"></span> · Auflösung</small>
+    <h2 id="liars" style="margin:6px 0 14px"></h2>
+    <div class="qcard"><small>Die Lügner hatten diese Frage</small><p id="fakeq"></p></div>
+    <ul class="ans" id="reslist"></ul>
+    <h2 style="font-size:22px;margin:20px 0 0">Punktestand</h2>
+    <ul class="plist" id="scores"></ul>
+    <div class="row hostonly hide" style="margin-top:16px"><button class="btn grow" id="next">Nächste Runde</button><button class="btn alt" id="tolobby">Zur Lobby</button></div>
+    <p class="mute" id="resnote"></p>
+  </div>
+
+<style>
+#chat h2{font-size:20px;margin-bottom:10px}
+#log{height:260px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding:10px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}
+#log .m{max-width:85%;padding:7px 11px;border-radius:12px;background:var(--card);border:1.5px solid var(--line);overflow-wrap:anywhere}
+#log .m.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
+#log .m b{display:block;font-size:13px;opacity:.75}
+#log .empty{margin:auto;color:var(--mute);font-size:14px}
+</style>
+  <div id="chat" class="card hide">
+    <h2>Diskussion</h2>
+    <div id="log" aria-live="polite"></div>
+    <form id="cform" class="row" style="margin-top:10px"><input id="cin" class="grow" maxlength="160" placeholder="Wer war's? …" autocomplete="off"><button class="btn">Senden</button></form>
+  </div>
+  <div class="row"><button class="btn alt" id="leave">Spiel verlassen</button><span class="mute" id="conn"></span></div>
+</section>
+</div>
+
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-database-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script>
+{
+const Q=[
+["Wie viele Stunden schläfst du durchschnittlich pro Nacht?","Wie viele Stunden am Tag bist du am Handy?"],
+["Wie viele Kinder möchtest du später mal haben?","Wie viele Haustiere hättest du gerne?"],
+["Welches Tier wärst du gerne?","Welches Tier findest du am ekligsten?"],
+["Welches Land würdest du am liebsten bereisen?","In welchem Land würdest du niemals leben wollen?"],
+["Wie viele Gläser Wasser trinkst du am Tag?","Wie oft drückst du morgens die Schlummertaste?"],
+["Welche Superkraft hättest du gerne?","Welche Superkraft wäre am nutzlosesten?"],
+["Wie viele Minuten brauchst du morgens im Bad?","Wie viele Minuten brauchst du für deinen Schulweg?"],
+["Was ist das beste Schulfach?","In welchem Fach hattest du schon mal die schlechteste Note?"],
+["Mit welchem Promi würdest du gerne einen Tag tauschen?","Welcher Promi nervt dich am meisten?"],
+["Was ist der beste Film aller Zeiten?","Welchen Film hast du schon viel zu oft gesehen?"],
+["Welches Auto würdest du kaufen, wenn Geld egal wäre?","Welches Auto findest du am hässlichsten?"],
+["Wie gut kannst du kochen (1–10)?","Wie gut kannst du tanzen (1–10)?"],
+["Wie sehr magst du Mathe (1–10)?","Wie gruselig findest du Spinnen (1–10)?"],
+["Wie alt warst du bei deinem ersten Handy?","Wie alt warst du, als du Fahrradfahren gelernt hast?"],
+["Welches Getränk bestellst du am liebsten?","Welches Getränk kannst du nicht ausstehen?"],
+["Welche Pizza-Sorte ist die beste?","Welche Pizza-Sorte ist eine Beleidigung?"],
+["Welcher Wochentag ist der beste?","An welchem Wochentag bist du am müdesten?"],
+["Wie viele Stunden könntest du am Stück zocken?","Wie viele Stunden könntest du ohne Handy aushalten?"],
+["Was ist die beste Jahreszeit?","In welcher Jahreszeit bist du am häufigsten krank?"],
+["Welches Instrument würdest du gerne spielen können?","Welches Instrument klingt am nervigsten?"],
+["Wohin würdest du für ein erstes Date gehen?","Wo warst du zuletzt mit Freunden unterwegs?"],
+["Welche App würdest du als Letztes löschen?","Welche App öffnest du morgens als Erstes?"],
+["Was ist ein fairer Preis für einen Döner?","Wie viel gibst du pro Woche für Essen unterwegs aus?"],
+["Welche Farbe hätte dein Traumauto?","Welche Farbe würdest du nie tragen?"],
+["Wie viele Länder hast du schon besucht?","Wie viele Sprachen würdest du gerne sprechen?"],
+["Was ist dein Lieblingssnack?","Welchen Snack isst du heimlich nachts?"],
+["Welche Sportart würdest du bei Olympia machen?","Welche Sportart ist am langweiligsten zum Zuschauen?"],
+["Um wie viel Uhr gehst du am Wochenende schlafen?","Um wie viel Uhr stehst du am Wochenende auf?"],
+["Welche Stadt in Deutschland ist die beste?","In welche deutsche Stadt würdest du nie ziehen?"],
+["Was wäre dein Traumjob?","Welchen Job könntest du dir überhaupt nicht vorstellen?"],
+["Welches Videospiel ist das beste aller Zeiten?","Welches Spiel hast du zuletzt gespielt?"],
+["Was würdest du mit einer Million Euro als Erstes kaufen?","Was hast du dir zuletzt gekauft?"],
+["Welcher Song soll auf deiner Hochzeit laufen?","Welchen Song hörst du gerade in Dauerschleife?"],
+["Wie viele Stunden pro Woche machst du Sport?","Wie viele Stunden pro Woche lernst du?"],
+["Was ist dein Lieblingsgemüse?","Welches Gemüse hasst du?"],
+["Wie viele Minuten zu spät gilt noch als pünktlich?","Wie viele Minuten brauchst du zum Duschen?"],
+["Welches Emoji benutzt du am häufigsten?","Welches Emoji ist am peinlichsten?"],
+["Was ist das beste Fast-Food-Restaurant?","Wo hast du zuletzt gegessen, außer zu Hause?"],
+["Welcher Serie würdest du 10/10 geben?","Welche Serie hast du abgebrochen?"],
+["Wie viele Freunde würdest du zu deinem Geburtstag einladen?","Wie viele Nachrichten bekommst du ungefähr am Tag?"]
+];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const enc=new TextEncoder();
+let pid=null;try{pid=sessionStorage.getItem('wl_pid')}catch(e){}
+if(!pid||!/^[a-z0-9]{8}$/.test(pid)){pid=(Math.random().toString(36).slice(2)+'00000000').slice(0,8);try{sessionStorage.setItem('wl_pid',pid)}catch(e){}}
+try{$('#nm').value=localStorage.getItem('wl_nm')||''}catch(e){}
+const h0=(location.hash||'').slice(1).toLowerCase();if(/^[a-z0-9]{3,8}$/.test(h0))$('#jc').value=h0;
+let room=null,R=null,code='',peers=[],myP={},G=null,lastG=null,rr=-1,vr=-1,sel=[],chatSig='',unsub=[];
+const fresh=()=>({ph:'lobby',r:0,sc:{},u:[]});
+let nhT=0,db=null,sets=[],pubSets=[],privSets=[],isOwn=false,view='main',editId=null,setSig='',delArm=null;
+const col=pub=>pub?'pubsets':'drafts';
+const mergeSets=()=>{const m=new Map();for(const s of [...privSets,...pubSets]){const o=m.get(s.id);if(!o||s.t>o.t)m.set(s.id,s)}sets=[...m.values()].sort((a,b)=>b.t-a.t)};
+const cleanSet=d=>({t:+d.t||0,name:String(d.name||'Ohne Namen').slice(0,40),pairs:(Array.isArray(d.pairs)?d.pairs:[]).filter(p=>p&&typeof p.a==='string'&&typeof p.b==='string').map(p=>[p.a.slice(0,150),p.b.slice(0,150)])});
+
+function setP(patch){
+  for(const k in patch){if(patch[k]===null)delete myP[k];else myP[k]=patch[k]}
+  while(myP.chat&&myP.chat.length&&enc.encode(JSON.stringify(myP)).length>3900){myP.chat=myP.chat.slice(1);patch.chat=myP.chat}
+  if(R)R.presence(patch).catch(()=>{});
+  tick();
+}
+function list(){
+  const m=new Map();
+  for(const p of peers){const pr=p.sameTab?myP:p.presence;if(!pr||typeof pr.pid!=='string')continue;
+    const o=m.get(pr.pid);if(!o||(p.updatedAt||0)>o.u)m.set(pr.pid,{pid:pr.pid,nm:String(pr.nm||'?').slice(0,20),p:pr,u:p.updatedAt||0})}
+  if(R&&myP.pid&&!m.has(pid))m.set(pid,{pid,nm:myP.nm,p:myP,u:0});
+  return[...m.values()];
+}
+function hostOf(ps){return ps.filter(x=>x.p.host&&x.p.g&&typeof x.p.g==='object').sort((a,b)=>(a.p.since||0)-(b.p.since||0)||(a.pid<b.pid?-1:1))[0]||null}
+const qOf=g=>Array.isArray(g.cq)&&g.cq.length===2?g.cq.map(String):(Q[g.q]||Q[0]);
+const pl=()=>Array.isArray(G&&G.pl)?G.pl:[];
+const nameOf=(id,ps)=>{const x=ps.find(y=>y.pid===id);if(x)return x.nm;const e=pl().find(a=>a[0]===id);return e?String(e[1]):'?'};
+
+let busy=false;
+function tick(){
+  if(busy)return;busy=true;
+  try{
+    const ps=list(),h=hostOf(ps);
+    G=h?h.p.g:null;if(G)lastG=G;
+    const me=!!h&&h.pid===pid;
+    if(myP.host&&h&&!me){busy=false;setP({host:null,g:null});return}
+    if(me){busy=false;if(hostLogic(ps))return;busy=true}
+    render(ps,h,me);
+  }finally{busy=false}
+}
+function setG(g){setP({g})}
+function hostLogic(ps){
+  const here=new Set(ps.map(x=>x.pid));const act=pl().filter(a=>here.has(a[0]));
+  const get=id=>ps.find(y=>y.pid===id).p;
+  if(G.ph==='answer'&&act.length&&act.every(a=>{const p=get(a[0]);return p.ans&&p.ans.r===G.r})){setG({...G,ph:'reveal'});return true}
+  if(G.ph==='vote'&&act.length&&act.every(a=>{const p=get(a[0]);return p.vote&&p.vote.r===G.r})){finish(ps);return true}
+  return false;
+}
+function startRound(){
+  const ps=list(),g0=G||fresh();
+  const players=ps.map(x=>[x.pid,x.nm]);
+  if(players.length<3){$('#startnote').textContent='Ihr braucht mindestens 3 Spieler.';return}
+  const k=Math.max(1,Math.min(+$('#k').value||1,players.length-2));
+  const ids=players.map(a=>a[0]).sort(()=>Math.random()-.5);
+  const c1=$('#cq1').value.trim(),c2=$('#cq2').value.trim();
+  let sid=$('#setsel').value||'std';const st=sets.find(s=>s.id===sid);
+  if(!st||!st.pairs.length)sid='std';
+  const pool=sid==='std'?Q:st.pairs;
+  let q=-1,cq=null,u=g0.sid===sid&&Array.isArray(g0.u)?g0.u.slice():[];
+  if(c1&&c2){cq=[c1,c2];$('#cq1').value='';$('#cq2').value=''}
+  else{if(u.length>=pool.length)u=[];const free=pool.map((_,i)=>i).filter(i=>!u.includes(i));const i=free[Math.floor(Math.random()*free.length)];u.push(i);
+    if(sid==='std')q=i;else cq=pool[i].slice()}
+  setG({ph:'answer',r:(g0.r||0)+1,q,cq,imp:ids.slice(0,k),k,pl:players,sc:g0.sc||{},u,sid});
+}
+function finish(ps){
+  const imp=new Set(G.imp||[]),ids=pl().map(a=>a[0]),vv={},sc={...(G.sc||{})};
+  for(const id of ids){const x=ps.find(y=>y.pid===id);const v=x&&x.p.vote;if(v&&v.r===G.r&&Array.isArray(v.v))vv[id]=v.v.filter(t=>ids.includes(t)&&t!==id).slice(0,G.k)}
+  const honest=ids.filter(i=>!imp.has(i));
+  for(const hn of honest)sc[hn]=(sc[hn]||0)+(vv[hn]||[]).filter(t=>imp.has(t)).length;
+  for(const l of imp)sc[l]=(sc[l]||0)+honest.filter(hn=>!(vv[hn]||[]).includes(l)).length;
+  setG({...G,ph:'result',vv,sc});
+}
+
+function show(id){for(const el of document.querySelectorAll('.ph'))el.classList.toggle('hide',el.id!==id)}
+function render(ps,h,me){
+  const sv=view==='sets';
+  $('#s-sets').classList.toggle('hide',!sv);
+  $('#s-start').classList.toggle('hide',sv||!!R);$('#s-game').classList.toggle('hide',sv||!R);$('#badge').classList.toggle('hide',!R);
+  for(const el of document.querySelectorAll('.ownonly'))el.classList.toggle('hide',!(isOwn&&db));
+  if(!R||sv)return;
+  $('#bcode').textContent=code.toUpperCase();
+  for(const el of document.querySelectorAll('.hostonly'))el.classList.toggle('hide',!me);
+  for(const el of document.querySelectorAll('.rno'))el.textContent=G?G.r:'';
+  const ph=G?G.ph:'nohost';
+  if(G)nhT=0;else{if(!nhT){nhT=Date.now();setTimeout(tick,4200)}}
+  const wait=!G&&Date.now()-nhT<4000;$('#takeover').classList.toggle('hide',wait);$('#nohosttitle').textContent=wait?'Verbinde…':'Kein Spielleiter da';
+  show('p-'+(ph==='vote'?'reveal':ph));
+  $('#chat').classList.toggle('hide',ph==='answer'||ph==='nohost');
+  const inRound=pl().some(a=>a[0]===pid);
+  const answers=id=>{const x=ps.find(y=>y.pid===id);return x&&x.p.ans&&x.p.ans.r===G.r?String(x.p.ans.a||''):null};
+
+  if(ph==='lobby'){
+    $('#lcode').textContent=code.toUpperCase();$('#lcount').textContent='('+ps.length+')';
+    const sc=G.sc||{};
+    $('#lplayers').innerHTML=ps.map(x=>`<li>${esc(x.nm)}${x.pid===pid?'<span class="tag">du</span>':''}${h&&x.pid===h.pid?'<span class="tag red">Leitung</span>':''}<span class="sc">${+sc[x.pid]||0} P.</span></li>`).join('');
+    $('#hostctl').classList.toggle('hide',!me);$('#waitnote').classList.toggle('hide',me);
+    const max=Math.max(1,ps.length-2),kk=$('#k');
+    if(kk.options.length!==max){const cur=+kk.value||1;kk.innerHTML=Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');kk.value=String(Math.min(cur,max))}
+    const ss=sets.filter(s=>s.pairs.length),sg=ss.map(s=>s.id+':'+s.name+':'+s.pairs.length+':'+s.pub).join('|');
+    if(sg!==setSig){setSig=sg;const sl=$('#setsel'),cur=sl.value||G.sid||'std';
+      sl.innerHTML='<option value="std">Standard (40 Fragen)</option>'+ss.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${s.pairs.length} Fragen${s.pub?'':', privat'})</option>`).join('');
+      sl.value=ss.some(s=>s.id===cur)?cur:'std'}
+    $('#startbtn').disabled=ps.length<3;$('#startnote').textContent=ps.length<3?'Ihr braucht mindestens 3 Spieler.':'';
+  }
+  if(ph==='answer'){
+    if(G.r!==rr){rr=G.r;$('#ta').value='';$('#sent').textContent='';$('#send').textContent='Antwort abschicken'}
+    $('#aplay').classList.toggle('hide',!inRound);$('#aspect').classList.toggle('hide',inRound);
+    const [real,fake]=qOf(G);$('#myq').textContent=(G.imp||[]).includes(pid)?fake:real;
+    const done=pl().filter(a=>answers(a[0])!==null);
+    $('#astatus').textContent=`${done.length} von ${pl().length} haben geantwortet: `+(done.map(a=>nameOf(a[0],ps)).join(', ')||'noch niemand');
+  }
+  if(ph==='reveal'||ph==='vote'){
+    const [real,fake]=qOf(G),voting=ph==='vote';
+    if(G.r!==vr){vr=G.r;sel=[];$('#voted').textContent=''}
+    $('#realq').textContent=real;
+    $('#ownq').textContent=inRound?'Deine Frage war: „'+((G.imp||[]).includes(pid)?fake:real)+'“':'';
+    $('#votehint').textContent=voting?(G.k>1?`Es gibt ${G.k} Lügner. Tippe ${G.k} Antworten an.`:'Es gibt 1 Lügner. Tippe die verdächtige Antwort an.'):'Lest die Antworten und diskutiert im Chat.';
+    $('#alist').innerHTML=pl().map(([id])=>{const a=answers(id),mine=id===pid,can=voting&&inRound&&!mine;
+      const body=`<div class="who">${esc(nameOf(id,ps))}${mine?' (du)':''}</div><div class="txt">${a===null?'<i class="mute">keine Antwort</i>':esc(a)}</div>`;
+      return `<li class="${sel.includes(id)?'pick':''}">${can?`<button data-v="${esc(id)}">${body}</button>`:body}</li>`}).join('');
+    $('#votebox').classList.toggle('hide',!(voting&&inRound));
+    $('#votebtn').disabled=sel.length!==Math.min(G.k,pl().length-1);
+    $('#hostreveal').classList.toggle('hide',!me||voting);$('#hostvote').classList.toggle('hide',!me||!voting);
+    const vd=pl().filter(([id])=>{const x=ps.find(y=>y.pid===id);return x&&x.p.vote&&x.p.vote.r===G.r});
+    $('#rstatus').textContent=voting?`${vd.length} von ${pl().length} haben abgestimmt.`:'';
+  }
+  if(ph==='result'){
+    const [,fake]=qOf(G),imp=G.imp||[],vv=G.vv||{};
+    $('#liars').textContent=(imp.length>1?'Die Lügner waren ':'Der Lügner war ')+imp.map(i=>nameOf(i,ps)).join(' & ')+'!';
+    $('#fakeq').textContent=fake;
+    const got=id=>Object.keys(vv).filter(v=>(vv[v]||[]).includes(id));
+    $('#reslist').innerHTML=pl().map(([id])=>{const a=answers(id),g=got(id),l=imp.includes(id);
+      return `<li class="${l?'liar':''}">${l?'<span class="stamp">LÜGNER</span>':''}<div class="who">${esc(nameOf(id,ps))} · ${g.length} Stimme${g.length===1?'':'n'}</div><div class="txt">${a===null?'<i class="mute">–</i>':esc(a)}</div>${g.length?`<div class="mute">gewählt von ${esc(g.map(v=>nameOf(v,ps)).join(', '))}</div>`:''}</li>`}).join('');
+    const sc=G.sc||{},rows=[...new Set([...pl().map(a=>a[0]),...ps.map(x=>x.pid)])].map(id=>[id,+sc[id]||0]).sort((a,b)=>b[1]-a[1]);
+    $('#scores').innerHTML=rows.map(([id,s])=>`<li>${esc(nameOf(id,ps))}${id===pid?'<span class="tag">du</span>':''}<span class="sc">${s} P.</span></li>`).join('');
+    $('#resnote').textContent=me?'':'Der Spielleiter startet die nächste Runde.';
+  }
+  const msgs=[];
+  for(const x of ps)if(Array.isArray(x.p.chat))for(const m of x.p.chat)if(m&&typeof m.x==='string')msgs.push({t:+m.t||0,x:m.x.slice(0,160),nm:x.nm,me:x.pid===pid,k:x.pid+m.t});
+  msgs.sort((a,b)=>a.t-b.t);
+  const sig=msgs.map(m=>m.k).join('|');
+  if(sig!==chatSig){chatSig=sig;const log=$('#log'),atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<40;
+    log.innerHTML=msgs.length?msgs.slice(-80).map(m=>`<div class="m ${m.me?'me':''}"><b>${esc(m.me?'Du':m.nm)}</b>${esc(m.x)}</div>`).join(''):'<p class="empty">Noch keine Nachrichten.</p>';
+    if(atEnd)log.scrollTop=log.scrollHeight}
+}
+
+let meRef=null;
+async function enter(c,asHost){
+  const n=$('#nm').value.trim().slice(0,20);
+  if(!n){$('#err').textContent='Bitte gib zuerst deinen Namen ein.';$('#nm').focus();return}
+  if(!fdb){$('#err').textContent='Keine Verbindung zur Datenbank.';return}
+  try{localStorage.setItem('wl_nm',n)}catch(e){}
+  code=c;chatSig='';rr=vr=-1;sel=[];lastG=null;myP={};peers=[];
+  const base=fdb.ref('rooms/'+c+'/players');meRef=base.child(pid);
+  R={presence:patch=>meRef.update(patch)};
+  try{location.hash=c}catch(e){}
+  setP(asHost?{pid,nm:n,since:Date.now(),host:true,g:fresh()}:{pid,nm:n,since:Date.now()});
+  const onVal=base.on('value',snap=>{const v=snap.val()||{};peers=Object.keys(v).map(k=>({presence:v[k]||{},updatedAt:0,sameTab:k===pid}));tick()},()=>{$('#conn').textContent='Verbindung verloren. Lade die Seite neu.'});
+  unsub.push(()=>base.off('value',onVal));
+  const cRef=fdb.ref('.info/connected');
+  const onC=cRef.on('value',sn=>{const ok=sn.val()===true;$('#conn').textContent=ok?'':'Verbinde neu…';
+    if(ok&&meRef){meRef.onDisconnect().remove();meRef.set(myP).catch(()=>{})}});
+  unsub.push(()=>cRef.off('value',onC));
+  $('#err').textContent='';
+}
+$('#create').onclick=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';enter(Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join(''),true)};
+$('#join').onclick=()=>{const c=$('#jc').value.trim().toLowerCase();if(!/^[a-z0-9]{3,8}$/.test(c)){$('#err').textContent='Der Code besteht aus 3–8 Buchstaben oder Zahlen.';return}enter(c,false)};
+$('#jc').onkeydown=e=>{if(e.key==='Enter')$('#join').click()};
+$('#leave').onclick=()=>{unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];const r=meRef;meRef=null;R=null;peers=[];myP={};G=null;
+  if(r){r.onDisconnect().cancel();r.remove().catch(()=>{})}
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}tick()};
+$('#copylink').onclick=()=>{const u=location.origin+location.pathname+'#'+code;
+  (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('#copylink').textContent='Link kopiert ✓'},()=>{$('#copylink').textContent=u});
+  setTimeout(()=>{$('#copylink').textContent='Einladungslink kopieren'},4000)};
+$('#takeover').onclick=()=>setP({host:true,g:lastG?{...lastG}:fresh()});
+$('#startbtn').onclick=startRound;
+$('#next').onclick=startRound;
+$('#tolobby').onclick=()=>setG({...G,ph:'lobby'});
+$('#tovote').onclick=()=>setG({...G,ph:'vote'});
+$('#forcereveal').onclick=()=>setG({...G,ph:'reveal'});
+$('#forceend').onclick=()=>finish(list());
+$('#send').onclick=()=>{const t=$('#ta').value.trim().slice(0,200);if(!t||!G)return;setP({ans:{r:G.r,a:t}});$('#sent').textContent='Gesendet ✓';$('#send').textContent='Antwort ändern'};
+$('#alist').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||!G)return;const id=b.dataset.v,k=Math.min(G.k||1,pl().length-1);
+  if(sel.includes(id))sel=sel.filter(x=>x!==id);else{sel.push(id);while(sel.length>k)sel.shift()}tick()};
+$('#votebtn').onclick=()=>{if(!G)return;setP({vote:{r:G.r,v:sel.slice()}});$('#voted').textContent='Abgestimmt ✓ (änderbar)'};
+$('#cform').onsubmit=e=>{e.preventDefault();const t=$('#cin').value.trim().slice(0,160);if(!t||!R)return;$('#cin').value='';setP({chat:[...(myP.chat||[]),{t:Date.now(),x:t}].slice(-12)})};
+
+function renderSetList(){
+  $('#slist').innerHTML=sets.length?sets.map(s=>`<li><b>${esc(s.name)}</b><span class="tag ${s.pub?'red':''}">${s.pub?'Für alle':'Privat'}</span><span class="mute">${s.pairs.length} Paare</span><button class="btn alt" data-p="${esc(s.id)}">${s.pub?'Privat machen':'Für alle freigeben'}</button><button class="btn alt" data-e="${esc(s.id)}">Bearbeiten</button><button class="btn alt" data-d="${esc(s.id)}">${delArm===s.id?'Wirklich löschen?':'Löschen'}</button></li>`).join(''):'<li class="mute">Noch keine Sets. Erstelle dein erstes!</li>';
+}
+function pairRow(a='',b=''){
+  const d=document.createElement('div');d.className='pair';
+  d.innerHTML=`<div class="row"><span class="pno"></span><button type="button" class="del">Entfernen</button></div><label>Frage für alle</label><input class="qa" maxlength="150"><label>Frage für die Lügner</label><input class="qb" maxlength="150">`;
+  d.querySelector('.qa').value=a;d.querySelector('.qb').value=b;
+  d.querySelector('.del').onclick=()=>{d.remove();numPairs()};
+  $('#pairs').appendChild(d);numPairs();return d;
+}
+function numPairs(){const ps=[...document.querySelectorAll('#pairs .pair')];ps.forEach((p,i)=>p.querySelector('.pno').textContent='Paar '+(i+1));$('#pcount').textContent='('+ps.length+')'}
+function openEditor(id){
+  editId=id;const s=sets.find(x=>x.id===id);
+  $('#sname').value=s?s.name:'';$('#spub').checked=!!(s&&s.pub);$('#pairs').innerHTML='';$('#bulk').value='';$('#setmsg').textContent='';
+  (s&&s.pairs.length?s.pairs:[['','']]).forEach(p=>pairRow(p[0],p[1]));
+  $('#sets-list').classList.add('hide');$('#sets-edit').classList.remove('hide');$('#sname').focus();
+}
+function closeEditor(){$('#sets-edit').classList.add('hide');$('#sets-list').classList.remove('hide');renderSetList()}
+function openSets(){view='sets';delArm=null;closeEditor();tick();window.scrollTo(0,0)}
+$('#opensets').onclick=openSets;$('#opensets2').onclick=openSets;
+$('#closesets').onclick=()=>{view='main';tick()};
+$('#newset').onclick=()=>openEditor(null);
+$('#canceledit').onclick=closeEditor;
+$('#addpair').onclick=()=>pairRow().querySelector('.qa').focus();
+$('#bulkadd').onclick=()=>{let n=0;for(const line of $('#bulk').value.split('\n')){const [a,b]=line.split('|').map(x=>(x||'').trim());if(a&&b){
+  const empty=[...document.querySelectorAll('#pairs .pair')].find(p=>!p.querySelector('.qa').value.trim()&&!p.querySelector('.qb').value.trim());if(empty)empty.remove();
+  pairRow(a.slice(0,150),b.slice(0,150));n++}}
+  $('#bulk').value='';$('#setmsg').textContent=n?n+' Paare übernommen – noch speichern!':'Keine Zeile mit | gefunden.'};
+$('#slist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.e)openEditor(b.dataset.e);
+  if(b.dataset.p){const s=sets.find(x=>x.id===b.dataset.p);if(!s)return;b.disabled=true;
+    try{await moveSet(s,!s.pub)}catch(err){alertMsg('Ändern hat nicht geklappt. Versuch es nochmal.')}b.disabled=false}
+  if(b.dataset.d){const id=b.dataset.d,s=sets.find(x=>x.id===id);if(!s)return;if(delArm!==id){delArm=id;renderSetList();return}
+    delArm=null;try{await fdb.ref(col(s.pub)+'/'+id).remove()}catch(err){alertMsg('Löschen hat nicht geklappt.')}}};
+async function moveSet(s,pub,body){
+  body=body||{name:s.name,pairs:s.pairs.map(p=>({a:p[0],b:p[1]})),t:Date.now()};
+  await fdb.ref(col(pub)+'/'+s.id).set(body);
+  if(s.pub!==pub)await fdb.ref(col(s.pub)+'/'+s.id).remove();
+}
+const alertMsg=t=>{$('#slist').insertAdjacentHTML('afterbegin',`<li style="color:var(--red)">${esc(t)}</li>`)};
+$('#saveset').onclick=async()=>{
+  const name=$('#sname').value.trim();
+  const rows=[...document.querySelectorAll('#pairs .pair')].map(p=>[p.querySelector('.qa').value.trim(),p.querySelector('.qb').value.trim()]);
+  const half=rows.filter(r=>(r[0]&&!r[1])||(!r[0]&&r[1])).length,full=rows.filter(r=>r[0]&&r[1]);
+  if(!name){$('#setmsg').textContent='Gib dem Set einen Namen.';$('#sname').focus();return}
+  if(half){$('#setmsg').textContent=half+' Paar(e) sind nur halb ausgefüllt. Bitte beide Fragen eintragen oder das Paar entfernen.';return}
+  if(!full.length){$('#setmsg').textContent='Füge mindestens ein Fragenpaar hinzu.';return}
+  const btn=$('#saveset');btn.disabled=true;$('#setmsg').textContent='Speichere…';
+  try{const pub=$('#spub').checked,old=sets.find(x=>x.id===editId);
+    const id=old?old.id:fdb.ref('drafts').push().key;
+    await moveSet(old||{id,pub},pub,{name:name.slice(0,40),pairs:full.map(r=>({a:r[0],b:r[1]})),t:Date.now()});
+    editId=id;$('#setmsg').textContent='Gespeichert ✓';setTimeout(closeEditor,600);
+  }catch(err){$('#setmsg').textContent='Speichern hat nicht geklappt. Bist du als Besitzer angemeldet?'}
+  btn.disabled=false;
+};
+
+const FB={apiKey:"AIzaSyB00KNcLZKCRK-Di3-EM8GCWdWeebAEYJs",authDomain:"wer-luegt.firebaseapp.com",databaseURL:"https://wer-luegt-default-rtdb.europe-west1.firebasedatabase.app",projectId:"wer-luegt",storageBucket:"wer-luegt.firebasestorage.app",messagingSenderId:"774794423474",appId:"1:774794423474:web:81382f25c9e7cca69dadab"};
+let fdb=null,auth=null,authUser=null,ownerUid,draftsOn=false;
+const toSets=(v,pub)=>Object.entries(v||{}).map(([id,d])=>({id,pub,...cleanSet(d||{})}));
+const refreshSets=()=>{mergeSets();if(view==='sets'&&$('#sets-edit').classList.contains('hide'))renderSetList();tick()};
+function updateOwn(){
+  isOwn=!!(authUser&&ownerUid&&authUser.uid===ownerUid);
+  if(isOwn&&!draftsOn){draftsOn=true;fdb.ref('drafts').on('value',sn=>{privSets=toSets(sn.val(),false);refreshSets()},()=>{})}
+  if(!isOwn&&draftsOn){draftsOn=false;fdb.ref('drafts').off();privSets=[]}
+  if(!isOwn&&view==='sets')view='main';
+  renderAuth();refreshSets();
+}
+function renderAuth(){
+  const box=$('#authline');let t='',b=[];
+  if(!authUser){t='Fragen-Sets verwalten (nur Besitzer):';b=[['Mit Google anmelden','in']]}
+  else if(ownerUid===null){t='Angemeldet als '+(authUser.email||'Google-Konto')+'. Noch kein Besitzer festgelegt.';b=[['Mich als Besitzer festlegen','claim'],['Abmelden','out']]}
+  else if(isOwn){t='Angemeldet als Besitzer ('+(authUser.email||'')+').';b=[['Abmelden','out']]}
+  else if(ownerUid!==undefined){t='Angemeldet als '+(authUser.email||'Google-Konto')+' – das ist nicht das Besitzer-Konto.';b=[['Abmelden','out']]}
+  box.innerHTML='<span></span> '+b.map(x=>`<button class="lb" data-a="${x[1]}">${x[0]}</button>`).join(' ');
+  box.firstChild.textContent=t;
+}
+$('#authline').onclick=e=>{const a=e.target.closest('button')&&e.target.closest('button').dataset.a;if(!a)return;
+  if(a==='in'){const pv=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(pv).catch(er=>{
+    if(er.code==='auth/popup-blocked'||er.code==='auth/operation-not-supported-in-environment')auth.signInWithRedirect(pv);
+    else if(er.code!=='auth/popup-closed-by-user'&&er.code!=='auth/cancelled-popup-request')$('#authline').insertAdjacentText('beforeend',er.code==='auth/unauthorized-domain'?' Diese Adresse ist in Firebase noch nicht als autorisierte Domain eingetragen.':' Anmeldung fehlgeschlagen ('+er.code+').')})}
+  if(a==='out')auth.signOut();
+  if(a==='claim')fdb.ref('config/owner').set(authUser.uid).catch(()=>$('#authline').insertAdjacentText('beforeend',' Das hat nicht geklappt – ist schon ein Besitzer festgelegt?'));
+};
+try{
+  firebase.initializeApp(FB);fdb=firebase.database();auth=firebase.auth();db=fdb;room=true;
+  $('#create').disabled=$('#join').disabled=false;$('#err').textContent='';
+  fdb.ref('pubsets').on('value',sn=>{pubSets=toSets(sn.val(),true);refreshSets()},()=>{});
+  fdb.ref('config/owner').on('value',sn=>{ownerUid=sn.val()||null;updateOwn()},()=>{ownerUid=null;updateOwn()});
+  auth.onAuthStateChanged(u=>{authUser=u;updateOwn()});
+  renderAuth();
+}catch(e){$('#err').textContent='Verbindung zu Firebase fehlgeschlagen. Prüfe deine Internetverbindung und lade neu.'}
+}
+</script>
+</body>
+</html>
