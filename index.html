@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Wer lügt?</title>
+<meta name="claude:search" content="Ein Partyspiel: Alle beantworten eine Frage, aber ein oder mehrere Lügner haben heimlich eine andere Frage bekommen. Danach werden die echte Frage und alle Antworten aufgedeckt, diskutiert und abgestimmt, wer gelogen hat. Spielbar online auf mehreren Handys, mit mehreren Personen pro Gerät oder komplett auf einem Gerät zum Herumreichen, mit einstellbaren Spielregeln und eigenen Fragen-Sets. Gelber Comic-Look, ähnlich wie Fakin' It oder Spyfall.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;600;900&display=swap" rel="stylesheet">
 <style>
@@ -26,6 +27,8 @@ button,input,textarea,select{font:inherit;font-size:16px;color:inherit}
 :focus-visible{outline:3px solid var(--red);outline-offset:2px}
 input,textarea,select{width:100%;min-height:48px;padding:10px 14px;border-radius:12px;border:2px solid var(--line);background:var(--soft)}
 label{display:block;font-weight:600;margin:12px 0 6px}
+.chk{display:flex;align-items:center;gap:10px;cursor:pointer;font-weight:400}
+.chk input{width:24px;min-height:24px;height:24px;flex:none;margin:0}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.row>.grow{flex:1 1 180px}
 .mute{color:var(--mute);font-size:14px}.hide{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
@@ -51,29 +54,32 @@ header h1{font-size:clamp(32px,8vw,48px)}
 .rules{margin:0;padding-left:20px}.rules li{margin:4px 0}
 #err{color:var(--red);font-weight:600;min-height:1.5em;margin:10px 0 0}
 .lb{background:none;border:0;padding:8px 4px;min-height:44px;color:var(--red);font-weight:600;text-decoration:underline;cursor:pointer}
+.or{display:flex;align-items:center;gap:10px;margin:20px 0 4px;color:var(--mute);font-size:14px}.or::before,.or::after{content:"";flex:1;border-top:2px dashed var(--line);opacity:.5}
 </style>
 <section id="s-start">
   <div class="card start">
     <h2>Eine Frage. Ein Lügner. Alle verdächtig.</h2>
-    <p class="mute">Alle Spieler öffnen diese Seite auf ihrem Handy.</p>
     <label for="nm">Dein Name</label>
     <input id="nm" maxlength="20" autocomplete="nickname" placeholder="z. B. Lena">
-    <div class="row" style="margin-top:16px"><button class="btn grow" id="create" disabled>Neues Spiel erstellen</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn grow" id="create" disabled>Online-Spiel erstellen</button></div>
     <label for="jc">Oder mit Spielcode beitreten</label>
     <div class="row"><input id="jc" class="grow" maxlength="8" autocapitalize="off" placeholder="Code"><button class="btn alt" id="join" disabled>Beitreten</button></div>
     <p id="err" role="status">Verbinde…</p>
-    <button class="btn alt ownonly hide" id="opensets" style="width:100%">Fragen-Sets erstellen & bearbeiten</button>
+    <div class="or">oder ohne Internet zwischen den Handys</div>
+    <button class="btn alt" id="solo" style="width:100%">Alle auf einem Gerät spielen</button>
+    <p class="mute" style="margin:8px 0 0">Ein Handy wird herumgereicht. Jeder sieht seine Frage verdeckt.</p>
+    <button class="btn alt ownonly hide" id="opensets" style="width:100%;margin-top:16px">Fragen-Sets erstellen & bearbeiten</button>
     <p class="mute" id="authline" style="margin:12px 0 0"></p>
   </div>
   <div class="card">
     <h2 style="font-size:22px;margin-bottom:8px">So geht's</h2>
     <ol class="rules">
-      <li>Alle bekommen eine Frage und schreiben ihre Antwort ins Textfeld.</li>
-      <li>Der oder die Lügner bekommen heimlich eine <b>andere</b> Frage – und wissen das nicht sofort.</li>
-      <li>Dann wird die echte Frage mit allen Antworten aufgedeckt. Im Chat wird diskutiert.</li>
-      <li>Alle stimmen ab, wer gelogen hat. Am Ende wird alles aufgelöst.</li>
+      <li>Alle bekommen eine Frage und schreiben ihre Antwort auf.</li>
+      <li>Der oder die Lügner bekommen heimlich eine <b>andere</b> Frage.</li>
+      <li>Dann werden die echte Frage und alle Antworten aufgedeckt, und ihr diskutiert.</li>
+      <li>Alle stimmen ab, wer gelogen hat. Auch Lügner stimmen mit, ihre Stimmen zählen aber nicht.</li>
     </ol>
-    <p class="mute">Punkte: Ehrliche bekommen 1 Punkt pro richtig erkanntem Lügner. Lügner bekommen 1 Punkt pro Ehrlichem, der sie nicht gewählt hat.</p>
+    <p class="mute"><b>Punkte:</b> Ehrliche bekommen 1 Punkt pro richtig erkanntem Lügner. Ein Lügner bekommt 2 Punkte, wenn ihn niemand wählt, und 1 Punkt, wenn ihn weniger als die Hälfte der gültigen Stimmen wählt. Kommen neue Spieler dazu, starten alle wieder bei 0.</p>
   </div>
 </section>
 
@@ -101,7 +107,7 @@ header h1{font-size:clamp(32px,8vw,48px)}
   <div class="card hide" id="sets-edit">
     <label for="sname" style="margin-top:0">Name des Sets</label>
     <input id="sname" maxlength="40" placeholder="z. B. Klassenfahrt">
-    <label style="display:flex;align-items:center;gap:10px;cursor:pointer"><input type="checkbox" id="spub" style="width:24px;min-height:24px;height:24px;flex:none"> Für alle freigeben (sichtbar und spielbar)</label>
+    <label class="chk"><input type="checkbox" id="spub"> Für alle freigeben (sichtbar und spielbar)</label>
     <h2 style="font-size:22px;margin:18px 0 10px">Fragenpaare <span id="pcount" class="mute"></span></h2>
     <div id="pairs"></div>
     <button class="btn alt" id="addpair" style="width:100%">+ Fragenpaar hinzufügen</button>
@@ -120,8 +126,10 @@ header h1{font-size:clamp(32px,8vw,48px)}
 .tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 9px;border-radius:99px;border:2px solid var(--line);background:var(--soft);margin-left:6px;white-space:nowrap}
 .tag.red{background:var(--red);color:#fff}
 .plist{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:8px}
-.plist li{display:flex;align-items:center;gap:8px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}
+.plist li{display:flex;align-items:center;flex-wrap:wrap;gap:6px;padding:10px 12px;border:2px solid var(--line);border-radius:12px;background:var(--soft)}
 .plist .sc{margin-left:auto;font-weight:900;white-space:nowrap}
+.plist .gain{color:var(--red);font-weight:600;white-space:nowrap}
+.x{background:none;border:0;color:var(--red);font-weight:900;font-size:20px;min-width:44px;min-height:44px;cursor:pointer;margin:-10px -8px -10px 0}
 .qcard{background:var(--ink);color:var(--bg);border-radius:16px;padding:22px 20px;margin:4px 0 16px;position:relative}
 .qcard small{display:block;font-size:13px;opacity:.75;margin-bottom:6px}
 .qcard p{margin:0;font-weight:900;font-size:clamp(22px,5.5vw,30px);line-height:1.15;text-wrap:balance}
@@ -135,6 +143,14 @@ textarea{min-height:96px;resize:vertical}
 .ans li.liar{border-color:var(--red);border-width:3px}
 .stamp{float:right;transform:rotate(-8deg);border:3px solid var(--red);color:var(--red);font-weight:900;padding:0 8px;border-radius:6px;margin-left:8px}
 .status{margin-top:12px}
+.note{background:var(--red);color:#fff;border-radius:12px;padding:10px 14px;font-weight:600;margin:0 0 14px}
+.opts{border:2px solid var(--line);border-radius:14px;padding:4px 14px 14px;margin-top:14px;background:var(--soft)}
+.opts select,.opts input:not([type=checkbox]){background:var(--card)}
+.pass{display:grid;gap:10px;margin:6px 0 0}
+.pass button{display:flex;justify-content:space-between;align-items:center;gap:10px;text-align:left;width:100%}
+.pass .ok{font-size:14px;font-weight:600;white-space:nowrap}
+.privhead{font-weight:900;font-size:20px;margin:0 0 10px}
+.hint{border:3px solid var(--red);color:var(--red);border-radius:12px;padding:8px 12px;font-weight:600;margin:0 0 12px}
 </style>
 <section id="s-game" class="hide">
   <div id="p-nohost" class="card ph hide">
@@ -144,33 +160,56 @@ textarea{min-height:96px;resize:vertical}
   </div>
 
   <div id="p-lobby" class="card ph hide">
-    <small class="mute">Spielcode – den anderen sagen</small>
-    <div class="big" id="lcode"></div>
-    <button class="btn alt" id="copylink" style="margin-bottom:14px">Einladungslink kopieren</button>
+    <div id="codebox">
+      <small class="mute">Spielcode – den anderen sagen</small>
+      <div class="big" id="lcode"></div>
+      <button class="btn alt" id="copylink" style="margin-bottom:14px">Einladungslink kopieren</button>
+    </div>
+    <p class="note hide" id="lnote"></p>
     <h2 style="font-size:22px">Spieler <span id="lcount"></span></h2>
     <ul class="plist" id="lplayers"></ul>
+    <label for="ln" id="lnlabel">Weitere Person auf diesem Gerät</label>
+    <div class="row"><input id="ln" class="grow" maxlength="20" placeholder="Name"><button class="btn alt" id="addbtn">Hinzufügen</button></div>
+    <p class="mute" id="addnote" style="margin:6px 0 0"></p>
     <div id="hostctl" class="hide">
-      <label for="setsel">Fragen-Set</label>
-      <select id="setsel"><option value="std">Standard (40 Fragen)</option></select>
-      <label for="k">Anzahl Lügner</label>
-      <select id="k"></select>
-      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Eigenes Fragenpaar (optional)</summary>
+      <div class="opts">
+        <label for="setsel">Fragen-Set</label>
+        <select id="setsel"><option value="std">Standard (40 Fragen)</option></select>
+        <label for="k">Anzahl Lügner</label>
+        <select id="k"></select>
+        <label class="chk" style="margin-top:10px"><input type="checkbox" id="kr"> Zufällige Anzahl pro Runde (1 bis zur gewählten Anzahl)</label>
+        <label for="sw">Fragen vertauschen</label>
+        <select id="sw"><option value="off">Nein</option><option value="all">Ja</option><option value="rand">Zufällig</option></select>
+        <p class="mute" style="margin:6px 0 0">Ja: Die Lügner bekommen die normale Frage, alle anderen die Lügner-Frage. Zufällig: wird jede Runde neu ausgelost.</p>
+        <label class="chk" style="margin-top:12px"><input type="checkbox" id="lk"> Lügner wissen, dass sie Lügner sind</label>
+        <label class="chk" style="margin-top:10px"><input type="checkbox" id="an"> Antworten anonym aufdecken (Namen erst bei der Auflösung)</label>
+      </div>
+      <details style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">Eigenes Fragenpaar für die nächste Runde (optional)</summary>
         <label for="cq1">Frage für alle</label><input id="cq1" maxlength="150" placeholder="Wie viele Stunden schläfst du?">
         <label for="cq2">Frage für die Lügner</label><input id="cq2" maxlength="150" placeholder="Wie viele Stunden bist du am Handy?">
       </details>
-      <div class="row" style="margin-top:16px"><button class="btn grow" id="startbtn">Runde starten</button></div>
+      <div class="row" style="margin-top:16px"><button class="btn grow" id="startbtn">Runde starten</button><button class="btn alt" id="resetsc">Punkte zurücksetzen</button></div>
       <p class="mute" id="startnote"></p>
     </div>
-    <button class="btn alt ownonly hide" id="opensets2" style="margin-top:12px">Fragen-Sets bearbeiten</button>
+    <p class="mute" id="rulesum"></p>
+    <button class="btn alt ownonly hide" id="opensets2" style="margin-top:4px">Fragen-Sets bearbeiten</button>
     <p class="mute" id="waitnote">Warte, bis der Spielleiter die Runde startet…</p>
   </div>
 
   <div id="p-answer" class="card ph hide">
-    <div id="aplay">
+    <p class="note hide" id="anote"></p>
+    <div id="apass" class="hide">
+      <h2 style="font-size:24px">Runde <span class="rno"></span>: Gerät herumgeben</h2>
+      <p class="mute">Jeder tippt auf seinen Namen, liest seine Frage allein und antwortet. Danach wird die Frage wieder verdeckt.</p>
+      <div class="pass" id="apasslist"></div>
+    </div>
+    <div id="aplay" class="hide">
+      <p class="privhead" id="aname"></p>
+      <p class="hint hide" id="lhint">Du bist diese Runde Lügner. Deine Frage ist anders als die der anderen.</p>
       <div class="qcard"><small>Runde <span class="rno"></span> · Deine Frage</small><p id="myq"></p></div>
       <label for="ta">Deine Antwort</label>
       <textarea id="ta" maxlength="200" placeholder="Schreib deine Antwort…"></textarea>
-      <div class="row" style="margin-top:12px"><button class="btn grow" id="send">Antwort abschicken</button><span id="sent" class="mute"></span></div>
+      <div class="row" style="margin-top:12px"><button class="btn grow" id="send">Antwort abschicken</button><button class="btn alt hide" id="hidebtn">Verdecken</button><span id="sent" class="mute"></span></div>
     </div>
     <p id="aspect" class="hide">Diese Runde läuft schon. Du steigst in der nächsten Runde ein.</p>
     <div class="status mute" id="astatus"></div>
@@ -181,9 +220,14 @@ textarea{min-height:96px;resize:vertical}
     <div class="qcard"><small>Runde <span class="rno"></span> · Die echte Frage war</small><p id="realq"></p></div>
     <p class="mute" id="ownq"></p>
     <p id="votehint" style="font-weight:600"></p>
+    <div id="vpass" class="hide" style="margin-bottom:14px">
+      <p class="mute" style="margin-top:0">Gebt das Gerät herum. Jeder tippt auf seinen Namen und stimmt ab.</p>
+      <div class="pass" id="vpasslist"></div>
+    </div>
+    <p class="privhead hide" id="vname"></p>
     <ul class="ans" id="alist"></ul>
     <div id="votebox" class="hide">
-      <div class="row" style="margin-top:14px"><button class="btn grow" id="votebtn" disabled>Stimme abgeben</button><span id="voted" class="mute"></span></div>
+      <div class="row" style="margin-top:14px"><button class="btn grow" id="votebtn" disabled>Stimme abgeben</button><button class="btn alt hide" id="vcancel">Abbrechen</button><span id="voted" class="mute"></span></div>
     </div>
     <div class="status mute" id="rstatus"></div>
     <div class="row hostonly hide" style="margin-top:14px" id="hostreveal"><button class="btn grow" id="tovote">Abstimmung starten</button></div>
@@ -194,6 +238,7 @@ textarea{min-height:96px;resize:vertical}
     <small class="mute">Runde <span class="rno"></span> · Auflösung</small>
     <h2 id="liars" style="margin:6px 0 14px"></h2>
     <div class="qcard"><small>Die Lügner hatten diese Frage</small><p id="fakeq"></p></div>
+    <p class="mute" id="crowdq" style="margin-top:-6px"></p>
     <ul class="ans" id="reslist"></ul>
     <h2 style="font-size:22px;margin:20px 0 0">Punktestand</h2>
     <ul class="plist" id="scores"></ul>
@@ -208,12 +253,14 @@ textarea{min-height:96px;resize:vertical}
 #log .m.me{align-self:flex-end;background:var(--ink);color:var(--bg)}
 #log .m b{display:block;font-size:13px;opacity:.75}
 #log .empty{margin:auto;color:var(--mute);font-size:14px}
+#chatas{width:auto;flex:0 1 160px}
 </style>
   <div id="chat" class="card hide">
     <h2>Diskussion</h2>
     <div id="log" aria-live="polite"></div>
-    <form id="cform" class="row" style="margin-top:10px"><input id="cin" class="grow" maxlength="160" placeholder="Wer war's? …" autocomplete="off"><button class="btn">Senden</button></form>
+    <form id="cform" class="row" style="margin-top:10px"><select id="chatas" class="hide" aria-label="Schreiben als"></select><input id="cin" class="grow" maxlength="160" placeholder="Wer war's? …" autocomplete="off"><button class="btn">Senden</button></form>
   </div>
+  <p class="mute hide" id="solonote">Ihr spielt auf einem Gerät – diskutiert direkt miteinander am Tisch.</p>
   <div class="row"><button class="btn alt" id="leave">Spiel verlassen</button><span class="mute" id="conn"></span></div>
 </section>
 </div>
@@ -267,203 +314,302 @@ const Q=[
 ];
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const san=(s,n)=>String(s??'').replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g,' ').replace(/\s+/g,' ').trim().slice(0,n);
 const enc=new TextEncoder();
-let pid=null;try{pid=sessionStorage.getItem('wl_pid')}catch(e){}
-if(!pid||!/^p[a-z0-9]{7}$/.test(pid)){pid='p'+(Math.random().toString(36).slice(2)+'0000000').slice(0,7);try{sessionStorage.setItem('wl_pid',pid)}catch(e){}}
+const rid=()=>'p'+(Math.random().toString(36).slice(2)+'0000000').slice(0,7);
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const clean=o=>JSON.parse(JSON.stringify(o,(k,v)=>v===null?undefined:v));
+let pid0=null;try{pid0=sessionStorage.getItem('wl_pid')}catch(e){}
+if(!/^p[a-z0-9]{7}$/.test(pid0||'')){pid0=rid();try{sessionStorage.setItem('wl_pid',pid0)}catch(e){}}
 try{$('#nm').value=localStorage.getItem('wl_nm')||''}catch(e){}
 const h0=(location.hash||'').slice(1).toLowerCase();if(/^[a-z0-9]{3,8}$/.test(h0))$('#jc').value=h0;
-let room=null,R=null,code='',peers=[],myP={},G=null,lastG=null,rr=-1,vr=-1,sel=[],chatSig='',unsub=[];
-const fresh=()=>({ph:'lobby',r:0,sc:{},u:[]});
-let nhT=0,db=null,sets=[],pubSets=[],privSets=[],isOwn=false,view='main',editId=null,setSig='',delArm=null;
-const col=pub=>pub?'pubsets':'drafts';
-const mergeSets=()=>{const m=new Map();for(const s of [...privSets,...pubSets]){const o=m.get(s.id);if(!o||s.t>o.t)m.set(s.id,s)}sets=[...m.values()].sort((a,b)=>b.t-a.t)};
-const cleanSet=d=>({t:+d.t||0,name:String(d.name||'Ohne Namen').slice(0,40),pairs:(Array.isArray(d.pairs)?d.pairs:[]).filter(p=>p&&typeof p.a==='string'&&typeof p.b==='string').map(p=>[p.a.slice(0,150),p.b.slice(0,150)])});
 
-function setP(patch){
-  for(const k in patch){if(patch[k]===null)delete myP[k];else myP[k]=patch[k]}
-  while(myP.chat&&myP.chat.length&&enc.encode(JSON.stringify(myP)).length>3900){myP.chat=myP.chat.slice(1);patch.chat=myP.chat}
-  if(R)R.presence(patch).catch(()=>{});
-  tick();
-}
-function list(){
+const DEF={k:1,kr:false,sw:'off',lk:false,an:false,sid:'std'};
+const fresh=()=>({ph:'lobby',r:0,sc:{},u:[],opt:{...DEF},ts:Date.now()});
+const optOf=g=>({...DEF,...((g&&g.opt)||{})});
+
+let NET=null,SB=null,RM=null,clRoom=null;
+let mode=null,code='',locals=[],remote=[],G=null,lastG=null,HP=null,active=null,phk='',rk='',sel=[],chatSig='',chatAsSig='',nhT=0,busy=false;
+let sets=[],pubSets=[],privSets=[],isOwn=false,view='main',editId=null,setSig='',delArm=null;
+
+const L=id=>locals.find(l=>l.pid===id);
+function setP(id,patch){const l=L(id);if(!l)return;for(const k in patch){if(patch[k]===null)delete l.P[k];else l.P[k]=patch[k]}if(RM)RM.publish(id);tick()}
+function all(){
   const m=new Map();
-  for(const p of peers){const pr=p.sameTab?myP:p.presence;if(!pr||typeof pr.pid!=='string')continue;
-    const o=m.get(pr.pid);if(!o||(p.updatedAt||0)>o.u)m.set(pr.pid,{pid:pr.pid,nm:String(pr.nm||'?').slice(0,20),p:pr,u:p.updatedAt||0})}
-  if(R&&myP.pid&&!m.has(pid))m.set(pid,{pid,nm:myP.nm,p:myP,u:0});
-  return[...m.values()];
+  for(const p of remote)if(p&&typeof p.pid==='string'&&!L(p.pid))m.set(p.pid,{pid:p.pid,nm:san(p.nm,20)||'?',p,loc:false});
+  for(const l of locals)m.set(l.pid,{pid:l.pid,nm:l.P.nm,p:l.P,loc:true});
+  return[...m.values()].sort((a,b)=>(+a.p.since||0)-(+b.p.since||0)||(a.pid<b.pid?-1:1));
 }
-function hostOf(ps){return ps.filter(x=>x.p.host&&x.p.g&&typeof x.p.g==='object').sort((a,b)=>((+b.p.g.ts||0)-(+a.p.g.ts||0))||((a.p.since||0)-(b.p.since||0))||(a.pid<b.pid?-1:1))[0]||null}
-const qOf=g=>Array.isArray(g.cq)&&g.cq.length===2?g.cq.map(String):(Q[g.q]||Q[0]);
+function hostOf(ps){return ps.filter(x=>x.p.host&&x.p.g&&typeof x.p.g==='object').sort((a,b)=>((+b.p.g.ts||0)-(+a.p.g.ts||0))||((+a.p.since||0)-(+b.p.since||0))||(a.pid<b.pid?-1:1))[0]||null}
+const base=g=>Array.isArray(g.cq)&&g.cq.length===2?g.cq.map(String):(Q[g.q]||Q[0]);
+const qOf=g=>{const b=base(g);return g.sw?[b[1],b[0]]:b};
 const pl=()=>Array.isArray(G&&G.pl)?G.pl:[];
-const nameOf=(id,ps)=>{const x=ps.find(y=>y.pid===id);if(x)return x.nm;const e=pl().find(a=>a[0]===id);return e?String(e[1]):'?'};
+const plIds=()=>pl().map(a=>a[0]);
+const nameOf=(id,ps)=>{const x=ps.find(y=>y.pid===id);if(x)return x.nm;const e=pl().find(a=>a[0]===id);return e?san(e[1],20):'?'};
+const mine=()=>locals.filter(l=>plIds().includes(l.pid));
 
-let busy=false;
 function tick(){
   if(busy)return;busy=true;
   try{
-    const ps=list(),h=hostOf(ps);
+    const ps=all(),h=hostOf(ps);
     G=h?h.p.g:null;if(G)lastG=G;
-    const me=!!h&&h.pid===pid;
-    if(myP.host&&h&&!me){busy=false;setP({host:null,g:null});return}
-    if(me){busy=false;if(hostLogic(ps))return;busy=true}
-    render(ps,h,me);
+    HP=h&&L(h.pid)?h.pid:null;
+    const st=h&&locals.find(l=>l.P.host&&l.pid!==h.pid);
+    if(st){busy=false;setP(st.pid,{host:null,g:null});return}
+    if(HP){busy=false;if(hostLogic(ps))return;busy=true}
+    render(ps,h,!!HP);
   }finally{busy=false}
 }
-function setG(g){setP({g:{...g,ts:Date.now()}})}
-function shuffle(a){for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a}
+function setG(g){if(HP)setP(HP,{g:{...g,ts:Date.now()}})}
 function hostLogic(ps){
-  const here=new Set(ps.map(x=>x.pid));const act=pl().filter(a=>here.has(a[0]));
+  const here=new Set(ps.map(x=>x.pid)),act=plIds().filter(id=>here.has(id));
   const get=id=>ps.find(y=>y.pid===id).p;
-  if(G.ph==='answer'&&act.length&&act.every(a=>{const p=get(a[0]);return p.ans&&p.ans.r===G.id})){setG({...G,ph:'reveal'});return true}
-  if(G.ph==='vote'&&act.length&&act.every(a=>{const p=get(a[0]);return p.vote&&p.vote.r===G.id})){finish(ps);return true}
+  if(G.ph==='answer'&&act.length&&act.every(id=>{const p=get(id);return p.ans&&p.ans.r===G.id})){setG({...G,ph:'reveal'});return true}
+  if(G.ph==='vote'&&act.length&&act.every(id=>{const p=get(id);return p.vote&&p.vote.r===G.id})){finish(ps);return true}
   return false;
 }
 function startRound(){
-  const ps=list(),g0=G||fresh();
-  const players=ps.map(x=>[x.pid,x.nm]);
-  if(players.length<3){$('#startnote').textContent='Ihr braucht mindestens 3 Spieler.';return}
-  const k=Math.max(1,Math.min(+$('#k').value||1,players.length-2));
+  if(!HP)return;
+  const ps=all(),g0=G||fresh(),opt=optOf(g0);
+  const players=ps.map(x=>[x.pid,x.nm]),n=players.length;
+  if(n<3){$('#startnote').textContent='Ihr braucht mindestens 3 Spieler.';return}
+  const kmax=Math.max(1,Math.min(+opt.k||1,n-2));
+  const k=opt.kr?1+Math.floor(Math.random()*kmax):kmax;
   const ids=shuffle(players.map(a=>a[0]));
-  const c1=$('#cq1').value.trim(),c2=$('#cq2').value.trim();
-  let sid=$('#setsel').value||'std';const st=sets.find(s=>s.id===sid);
-  if(!st||!st.pairs.length)sid='std';
+  const c1=san($('#cq1').value,150),c2=san($('#cq2').value,150);
+  let sid=opt.sid||'std';const st=sets.find(s=>s.id===sid);if(!st||!st.pairs.length)sid='std';
   const pool=sid==='std'?Q:st.pairs;
-  let q=-1,cq=null,u=g0.sid===sid&&Array.isArray(g0.u)?g0.u.slice():[];
+  let q=-1,cq=null,u=g0.sid===sid&&Array.isArray(g0.u)?g0.u.filter(i=>Number.isInteger(i)&&i>=0&&i<pool.length):[];
   if(c1&&c2){cq=[c1,c2];$('#cq1').value='';$('#cq2').value=''}
   else{if(u.length>=pool.length)u=[];const free=pool.map((_,i)=>i).filter(i=>!u.includes(i));const i=free[Math.floor(Math.random()*free.length)];u.push(i);
     if(sid==='std')q=i;else cq=pool[i].slice()}
-  setG({ph:'answer',r:(g0.r||0)+1,id:Math.random().toString(36).slice(2,10),q,cq,imp:ids.slice(0,k),k,pl:players,sc:g0.sc||{},u,sid});
+  const prev=Array.isArray(g0.roster)?g0.roster:null;
+  const newc=!!prev&&players.some(a=>!prev.includes(a[0]));
+  const sw=opt.sw==='all'||(opt.sw==='rand'&&Math.random()<.5);
+  setG({ph:'answer',r:(g0.r||0)+1,id:Math.random().toString(36).slice(2,10),q,cq,sw,imp:ids.slice(0,k),k,pl:players,
+    sc:newc?{}:(g0.sc||{}),u,sid,opt,roster:players.map(a=>a[0]),ord:shuffle(players.map(a=>a[0])),
+    note:newc?'Neue Spieler sind dabei – alle Punkte wurden auf 0 gesetzt.':''});
 }
 function finish(ps){
-  const imp=new Set(G.imp||[]),ids=pl().map(a=>a[0]),vv={},sc={...(G.sc||{})};
-  for(const id of ids){const x=ps.find(y=>y.pid===id);const v=x&&x.p.vote;if(v&&v.r===G.id&&Array.isArray(v.v))vv[id]=v.v.filter(t=>ids.includes(t)&&t!==id).slice(0,G.k)}
-  const honest=ids.filter(i=>!imp.has(i));
-  for(const hn of honest)sc[hn]=(sc[hn]||0)+(vv[hn]||[]).filter(t=>imp.has(t)).length;
-  for(const l of imp)sc[l]=(sc[l]||0)+honest.filter(hn=>!(vv[hn]||[]).includes(l)).length;
-  setG({...G,ph:'result',vv,sc});
+  const imp=new Set(G.imp||[]),ids=plIds(),vv={},sc={...(G.sc||{})},gain={};
+  for(const id of ids){const x=ps.find(y=>y.pid===id);const v=x&&x.p.vote;if(v&&v.r===G.id&&Array.isArray(v.v))vv[id]=[...new Set(v.v)].filter(t=>ids.includes(t)&&t!==id).slice(0,G.k)}
+  const honest=ids.filter(i=>!imp.has(i)),valid=honest.filter(h=>vv[h]);
+  for(const h of honest){gain[h]=(vv[h]||[]).filter(t=>imp.has(t)).length;sc[h]=(+sc[h]||0)+gain[h]}
+  for(const l of imp){const got=valid.filter(h=>vv[h].includes(l)).length;
+    gain[l]=got===0?2:(got/valid.length<0.5?1:0);sc[l]=(+sc[l]||0)+gain[l]}
+  setG({...G,ph:'result',vv,sc,gain});
 }
 
 function show(id){for(const el of document.querySelectorAll('.ph'))el.classList.toggle('hide',el.id!==id)}
+const vis=(s,on)=>$(s).classList.toggle('hide',!on);
+function setSelVal(el,v){if(el.value!==String(v))el.value=String(v)}
 function render(ps,h,me){
-  const sv=view==='sets';
-  $('#s-sets').classList.toggle('hide',!sv);
-  $('#s-start').classList.toggle('hide',sv||!!R);$('#s-game').classList.toggle('hide',sv||!R);$('#badge').classList.toggle('hide',!R);
-  for(const el of document.querySelectorAll('.ownonly'))el.classList.toggle('hide',!(isOwn&&db));
-  if(!R||sv)return;
+  const sv=view==='sets',ing=!!mode,solo=mode==='solo';
+  vis('#s-sets',sv);vis('#s-start',!sv&&!ing);vis('#s-game',!sv&&ing);vis('#badge',ing&&!solo);
+  for(const el of document.querySelectorAll('.ownonly'))el.classList.toggle('hide',!(isOwn&&SB));
+  if(!ing||sv)return;
   $('#bcode').textContent=code.toUpperCase();
   for(const el of document.querySelectorAll('.hostonly'))el.classList.toggle('hide',!me);
   for(const el of document.querySelectorAll('.rno'))el.textContent=G?G.r:'';
   const ph=G?G.ph:'nohost';
-  if(G)nhT=0;else{if(!nhT){nhT=Date.now();setTimeout(tick,4200)}}
-  const wait=!G&&Date.now()-nhT<4000;$('#takeover').classList.toggle('hide',wait);$('#nohosttitle').textContent=wait?'Verbinde…':'Kein Spielleiter da';
+  if(G)nhT=0;else if(!nhT){nhT=Date.now();setTimeout(tick,4200)}
+  const wait=!G&&Date.now()-nhT<4000;vis('#takeover',!wait);$('#nohosttitle').textContent=wait?'Verbinde…':'Kein Spielleiter da';
   show('p-'+(ph==='vote'?'reveal':ph));
-  $('#chat').classList.remove('hide');
-  const inRound=pl().some(a=>a[0]===pid);
+  vis('#chat',!solo);vis('#solonote',solo);
+  const k2=(G?G.id:'')+'|'+ph;if(k2!==phk){phk=k2;active=null;sel=[];$('#voted').textContent='';$('#sent').textContent='';$('#ta').value=''}
+  const my=G?mine():[],multi=my.length>1;
+  if(active&&!my.some(l=>l.pid===active))active=null;
+  const cur=multi?active:(my[0]?my[0].pid:null);
   const answers=id=>{const x=ps.find(y=>y.pid===id);return x&&x.p.ans&&x.p.ans.r===G.id?String(x.p.ans.a||''):null};
+  const voteOf=id=>{const x=ps.find(y=>y.pid===id);return x&&x.p.vote&&x.p.vote.r===G.id?x.p.vote:null};
 
   if(ph==='lobby'){
-    $('#lcode').textContent=code.toUpperCase();$('#lcount').textContent='('+ps.length+')';
-    const sc=G.sc||{};
-    $('#lplayers').innerHTML=ps.map(x=>`<li>${esc(x.nm)}${x.pid===pid?'<span class="tag">du</span>':''}${h&&x.pid===h.pid?'<span class="tag red">Leitung</span>':''}<span class="sc">${+sc[x.pid]||0} P.</span></li>`).join('');
-    $('#hostctl').classList.toggle('hide',!me);$('#waitnote').classList.toggle('hide',me);
-    const max=Math.max(1,ps.length-2),kk=$('#k');
-    if(kk.options.length!==max){const cur=+kk.value||1;kk.innerHTML=Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');kk.value=String(Math.min(cur,max))}
-    const ss=sets.filter(s=>s.pairs.length),sg=ss.map(s=>s.id+':'+s.name+':'+s.pairs.length+':'+s.pub).join('|');
-    if(sg!==setSig){setSig=sg;const sl=$('#setsel'),cur=sl.value||G.sid||'std';
-      sl.innerHTML='<option value="std">Standard (40 Fragen)</option>'+ss.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${s.pairs.length} Fragen${s.pub?'':', privat'})</option>`).join('');
-      sl.value=ss.some(s=>s.id===cur)?cur:'std'}
-    $('#startbtn').disabled=ps.length<3;$('#startnote').textContent=ps.length<3?'Ihr braucht mindestens 3 Spieler.':'';
+    const opt=optOf(G),sc=G.sc||{};
+    vis('#codebox',!solo);$('#lcode').textContent=code.toUpperCase();$('#lcount').textContent='('+ps.length+')';
+    const roster=Array.isArray(G.roster)?G.roster:null,newc=!!roster&&ps.some(x=>!roster.includes(x.pid));
+    vis('#lnote',newc);$('#lnote').textContent='Neue Spieler sind dabei – beim nächsten Start werden alle Punkte auf 0 gesetzt.';
+    const own=locals.length===1&&!solo;
+    $('#lplayers').innerHTML=ps.map(x=>{const canRm=x.loc&&(solo?x.pid!==locals[0].pid:x.pid!==locals[0].pid);
+      const tag=solo?'':(x.loc?(own?'<span class="tag">du</span>':'<span class="tag">dieses Gerät</span>'):'');
+      return `<li>${esc(x.nm)}${tag}${h&&x.pid===h.pid&&!solo?'<span class="tag red">Leitung</span>':''}<span class="sc">${+sc[x.pid]||0} P.</span>${canRm?`<button class="x" data-rm="${esc(x.pid)}" aria-label="${esc(x.nm)} entfernen">×</button>`:''}</li>`}).join('');
+    $('#lnlabel').textContent=solo?'Spieler hinzufügen':'Weitere Person auf diesem Gerät (z. B. wenn ihr euch ein Handy teilt)';
+    $('#hostctl').classList.toggle('hide',!me);vis('#waitnote',!me);
+    if(me){
+      const max=Math.max(1,ps.length-2),kk=$('#k');
+      if(kk.options.length!==max)kk.innerHTML=Array.from({length:max},(_,i)=>`<option value="${i+1}">${i+1}</option>`).join('');
+      setSelVal(kk,Math.min(+opt.k||1,max));$('#kr').checked=!!opt.kr;setSelVal($('#sw'),opt.sw);$('#lk').checked=!!opt.lk;$('#an').checked=!!opt.an;
+      const ss=sets.filter(s=>s.pairs.length),sg=ss.map(s=>s.id+':'+s.name+':'+s.pairs.length+':'+s.pub).join('|');
+      if(sg!==setSig){setSig=sg;$('#setsel').innerHTML='<option value="std">Standard (40 Fragen)</option>'+ss.map(s=>`<option value="${esc(s.id)}">${esc(s.name)} (${s.pairs.length} Fragen${s.pub?'':', privat'})</option>`).join('')}
+      setSelVal($('#setsel'),ss.some(s=>s.id===opt.sid)?opt.sid:'std');
+      $('#startbtn').disabled=ps.length<3;$('#startnote').textContent=ps.length<3?'Ihr braucht mindestens 3 Spieler.':'';
+    }
+    $('#rulesum').textContent=me?'':'Regeln: '+rulesText(opt,ps.length);
   }
   if(ph==='answer'){
-    if(G.id!==rr){rr=G.id;$('#ta').value='';$('#sent').textContent='';$('#send').textContent='Antwort abschicken'}
-    $('#aplay').classList.toggle('hide',!inRound);$('#aspect').classList.toggle('hide',inRound);
-    const [real,fake]=qOf(G);$('#myq').textContent=(G.imp||[]).includes(pid)?fake:real;
+    vis('#anote',!!G.note);$('#anote').textContent=G.note||'';
+    const [crowd,liarQ]=qOf(G),imp=G.imp||[];
+    vis('#aspect',!my.length);
+    vis('#apass',multi&&!cur);
+    if(multi&&!cur)$('#apasslist').innerHTML=my.map(l=>{const a=answers(l.pid)!==null;return `<button class="btn ${a?'alt':''}" data-open="${esc(l.pid)}"><span>${esc(l.P.nm)}: ${a?'Antwort ändern':'Frage ansehen'}</span><span class="ok">${a?'✓ beantwortet':''}</span></button>`}).join('');
+    vis('#aplay',!!cur);
+    if(cur){const l=L(cur);$('#aname').textContent=multi?'Nur für '+l.P.nm+' – die anderen nicht hinschauen!':'';vis('#aname',multi);
+      $('#myq').textContent=imp.includes(cur)?liarQ:crowd;vis('#lhint',!!(G.opt&&G.opt.lk)&&imp.includes(cur));
+      vis('#hidebtn',multi);$('#send').textContent=multi?'Abschicken & verdecken':(answers(cur)!==null?'Antwort ändern':'Antwort abschicken')}
     const done=pl().filter(a=>answers(a[0])!==null);
     $('#astatus').textContent=`${done.length} von ${pl().length} haben geantwortet: `+(done.map(a=>nameOf(a[0],ps)).join(', ')||'noch niemand');
   }
   if(ph==='reveal'||ph==='vote'){
-    const [real,fake]=qOf(G),voting=ph==='vote';
-    if(G.id!==vr){vr=G.id;sel=[];$('#voted').textContent=''}
-    $('#realq').textContent=real;
-    $('#ownq').textContent=inRound?'Deine Frage war: „'+((G.imp||[]).includes(pid)?fake:real)+'“':'';
-    $('#votehint').textContent=voting?(G.k>1?`Es gibt ${G.k} Lügner. Tippe ${G.k} Antworten an.`:'Es gibt 1 Lügner. Tippe die verdächtige Antwort an.'):'Lest die Antworten und diskutiert im Chat.';
-    $('#alist').innerHTML=pl().map(([id])=>{const a=answers(id),mine=id===pid,can=voting&&inRound&&!mine;
-      const body=`<div class="who">${esc(nameOf(id,ps))}${mine?' (du)':''}</div><div class="txt">${a===null?'<i class="mute">keine Antwort</i>':esc(a)}</div>`;
-      return `<li class="${sel.includes(id)?'pick':''}">${can?`<button data-v="${esc(id)}">${body}</button>`:body}</li>`}).join('');
-    $('#votebox').classList.toggle('hide',!(voting&&inRound));
-    $('#votebtn').disabled=sel.length!==Math.min(G.k,pl().length-1);
-    $('#hostreveal').classList.toggle('hide',!me||voting);$('#hostvote').classList.toggle('hide',!me||!voting);
-    const vd=pl().filter(([id])=>{const x=ps.find(y=>y.pid===id);return x&&x.p.vote&&x.p.vote.r===G.id});
+    const [crowd,liarQ]=qOf(G),voting=ph==='vote',imp=G.imp||[],anon=!!(G.opt&&G.opt.an);
+    const need=Math.min(G.k||1,pl().length-1);
+    $('#realq').textContent=crowd;
+    $('#ownq').textContent=my.length===1?'Deine Frage war: „'+(imp.includes(my[0].pid)?liarQ:crowd)+'“':'';
+    $('#votehint').textContent=voting?(need>1?`Diese Runde gibt es ${need} Lügner – wählt ${need} Antworten.`:'Diese Runde gibt es 1 Lügner – wählt eine Antwort.')+' Auch Lügner stimmen ab, ihre Stimmen zählen aber nicht.':(solo?'Lest die Antworten vor und diskutiert, wer gelogen hat.':'Lest die Antworten und diskutiert im Chat.');
+    vis('#vpass',voting&&multi&&!cur);
+    if(voting&&multi&&!cur)$('#vpasslist').innerHTML=my.map(l=>{const v=voteOf(l.pid);return `<button class="btn ${v?'alt':''}" data-vopen="${esc(l.pid)}"><span>${esc(l.P.nm)}: ${v?'Stimme ändern':'abstimmen'}</span><span class="ok">${v?'✓ abgestimmt':''}</span></button>`}).join('');
+    const vc=voting?cur:null;
+    vis('#vname',!!vc&&multi);if(vc&&multi)$('#vname').textContent='Abstimmung von '+L(vc).P.nm;
+    const order=anon&&Array.isArray(G.ord)?G.ord.filter(id=>plIds().includes(id)):plIds();
+    $('#alist').innerHTML=order.map((id,i)=>{const a=answers(id),own=vc?id===vc:(my.length===1&&id===my[0].pid),can=!!vc&&id!==vc;
+      const who=anon?'Antwort '+String.fromCharCode(65+i)+(own?' (deine)':''):esc(nameOf(id,ps))+(own?' (du)':'');
+      const body=`<div class="who">${who}</div><div class="txt">${a===null?'<i class="mute">keine Antwort</i>':esc(a)}</div>`;
+      return `<li class="${vc&&sel.includes(id)?'pick':''}">${can?`<button data-v="${esc(id)}">${body}</button>`:body}</li>`}).join('');
+    vis('#votebox',!!vc);vis('#vcancel',!!vc&&multi);
+    $('#votebtn').textContent=multi?'Abstimmen & weitergeben':(vc&&voteOf(vc)?'Stimme ändern':'Stimme abgeben');
+    $('#votebtn').disabled=sel.length!==need;
+    vis('#hostreveal',me&&!voting);vis('#hostvote',me&&voting);
+    const vd=pl().filter(a=>voteOf(a[0]));
     $('#rstatus').textContent=voting?`${vd.length} von ${pl().length} haben abgestimmt.`:'';
   }
   if(ph==='result'){
-    const [,fake]=qOf(G),imp=G.imp||[],vv=G.vv||{};
+    const [crowd,liarQ]=qOf(G),imp=G.imp||[],vv=G.vv||{},gain=G.gain||{},honest=plIds().filter(i=>!imp.includes(i));
     $('#liars').textContent=(imp.length>1?'Die Lügner waren ':'Der Lügner war ')+imp.map(i=>nameOf(i,ps)).join(' & ')+'!';
-    $('#fakeq').textContent=fake;
-    const got=id=>Object.keys(vv).filter(v=>(vv[v]||[]).includes(id));
-    $('#reslist').innerHTML=pl().map(([id])=>{const a=answers(id),g=got(id),l=imp.includes(id);
-      return `<li class="${l?'liar':''}">${l?'<span class="stamp">LÜGNER</span>':''}<div class="who">${esc(nameOf(id,ps))} · ${g.length} Stimme${g.length===1?'':'n'}</div><div class="txt">${a===null?'<i class="mute">–</i>':esc(a)}</div>${g.length?`<div class="mute">gewählt von ${esc(g.map(v=>nameOf(v,ps)).join(', '))}</div>`:''}</li>`}).join('');
-    const sc=G.sc||{},rows=[...new Set([...pl().map(a=>a[0]),...ps.map(x=>x.pid)])].map(id=>[id,+sc[id]||0]).sort((a,b)=>b[1]-a[1]);
-    $('#scores').innerHTML=rows.map(([id,s])=>`<li>${esc(nameOf(id,ps))}${id===pid?'<span class="tag">du</span>':''}<span class="sc">${s} P.</span></li>`).join('');
+    $('#fakeq').textContent=liarQ;$('#crowdq').textContent='Alle anderen hatten: „'+crowd+'“';
+    const got=id=>honest.filter(v=>(vv[v]||[]).includes(id));
+    $('#reslist').innerHTML=plIds().map(id=>{const a=answers(id),g=got(id),l=imp.includes(id),pts=+gain[id]||0;
+      return `<li class="${l?'liar':''}">${l?'<span class="stamp">LÜGNER</span>':''}<div class="who">${esc(nameOf(id,ps))} · ${g.length} gültige Stimme${g.length===1?'':'n'} · +${pts} P.</div><div class="txt">${a===null?'<i class="mute">–</i>':esc(a)}</div>${g.length?`<div class="mute">gewählt von ${esc(g.map(v=>nameOf(v,ps)).join(', '))}</div>`:''}${l&&vv[id]&&vv[id].length?`<div class="mute">hat ${esc(vv[id].map(v=>nameOf(v,ps)).join(', '))} gewählt (zählt nicht)</div>`:''}</li>`}).join('');
+    const sc=G.sc||{},rows=[...new Set([...plIds(),...ps.map(x=>x.pid)])].map(id=>[id,+sc[id]||0]).sort((a,b)=>b[1]-a[1]);
+    $('#scores').innerHTML=rows.map(([id,s])=>`<li>${esc(nameOf(id,ps))}${gain[id]?`<span class="gain">+${+gain[id]}</span>`:''}<span class="sc">${s} P.</span></li>`).join('');
     $('#resnote').textContent=me?'':'Der Spielleiter startet die nächste Runde.';
   }
-  const msgs=[];
-  for(const x of ps)if(Array.isArray(x.p.chat))for(const m of x.p.chat)if(m&&typeof m.x==='string')msgs.push({t:+m.t||0,x:m.x.slice(0,160),nm:x.nm,me:x.pid===pid,k:x.pid+m.t});
-  msgs.sort((a,b)=>a.t-b.t);
-  const sig=msgs.map(m=>m.k).join('|');
-  if(sig!==chatSig){chatSig=sig;const log=$('#log'),atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<40;
-    log.innerHTML=msgs.length?msgs.slice(-80).map(m=>`<div class="m ${m.me?'me':''}"><b>${esc(m.me?'Du':m.nm)}</b>${esc(m.x)}</div>`).join(''):'<p class="empty">Noch keine Nachrichten.</p>';
-    if(atEnd)log.scrollTop=log.scrollHeight}
+  if(!solo){
+    const ls=locals.map(l=>l.pid+':'+l.P.nm).join('|');
+    if(ls!==chatAsSig){chatAsSig=ls;const c=$('#chatas'),v=c.value;c.innerHTML=locals.map(l=>`<option value="${esc(l.pid)}">${esc(l.P.nm)}</option>`).join('');if(L(v))c.value=v}
+    vis('#chatas',locals.length>1);
+    const msgs=[];
+    for(const x of ps)if(Array.isArray(x.p.chat))for(const m of x.p.chat)if(m&&typeof m.x==='string')msgs.push({t:+m.t||0,x:m.x.slice(0,160),nm:x.nm,me:x.loc,k:x.pid+m.t});
+    msgs.sort((a,b)=>a.t-b.t);
+    const sig=msgs.map(m=>m.k).join('|');
+    if(sig!==chatSig){chatSig=sig;const log=$('#log'),atEnd=log.scrollHeight-log.scrollTop-log.clientHeight<40;
+      log.innerHTML=msgs.length?msgs.slice(-80).map(m=>`<div class="m ${m.me?'me':''}"><b>${esc(m.me&&locals.length===1?'Du':m.nm)}</b>${esc(m.x)}</div>`).join(''):'<p class="empty">Noch keine Nachrichten.</p>';
+      if(atEnd)log.scrollTop=log.scrollHeight}
+  }
+}
+function rulesText(o,n){
+  const st=sets.find(s=>s.id===o.sid),kmax=Math.max(1,Math.min(+o.k||1,n-2));
+  return [(o.kr?'1 bis '+kmax:kmax)+' Lügner',
+    'Fragen vertauschen: '+({off:'nein',all:'ja',rand:'zufällig'}[o.sw]||'nein'),
+    o.lk?'Lügner wissen Bescheid':'Lügner wissen es nicht',o.an?'anonyme Antworten':'Antworten mit Namen',
+    'Set: '+(st?st.name:'Standard')].join(' · ');
 }
 
-let meRef=null;
-async function enter(c,asHost){
-  const n=$('#nm').value.trim().slice(0,20);
-  if(!n){$('#err').textContent='Bitte gib zuerst deinen Namen ein.';$('#nm').focus();return}
-  if(!fdb){$('#err').textContent='Keine Verbindung zur Datenbank.';return}
-  try{localStorage.setItem('wl_nm',n)}catch(e){}
-  $('#err').textContent='Verbinde…';$('#create').disabled=$('#join').disabled=true;
-  try{
-    if(asHost){for(let i=0;i<6;i++){if(!(await fdb.ref('rooms/'+c+'/players').once('value')).exists())break;c=newCode()}}
-    else if(!(await fdb.ref('rooms/'+c+'/players').once('value')).exists()){$('#err').textContent='Kein Spiel mit dem Code „'+c.toUpperCase()+'“ gefunden. Stimmt der Code?';$('#create').disabled=$('#join').disabled=false;return}
-  }catch(e){$('#err').textContent='Keine Verbindung zur Datenbank. Sind die Firebase-Regeln eingefügt?';$('#create').disabled=$('#join').disabled=false;return}
-  $('#create').disabled=$('#join').disabled=false;
-  code=c;chatSig='';rr=vr=-1;sel=[];lastG=null;myP={};peers=[];
-  const base=fdb.ref('rooms/'+c+'/players');meRef=base.child(pid);
-  R={presence:patch=>meRef.update(patch)};
-  try{location.hash=c}catch(e){}
-  setP(asHost?{pid,nm:n,since:Date.now(),host:true,g:{...fresh(),ts:Date.now()}}:{pid,nm:n,since:Date.now()});
-  const onVal=base.on('value',snap=>{const v=snap.val()||{};peers=Object.keys(v).map(k=>({presence:v[k]||{},updatedAt:0,sameTab:k===pid}));tick()},()=>{$('#conn').textContent='Verbindung verloren. Lade die Seite neu.'});
-  unsub.push(()=>base.off('value',onVal));
-  const cRef=fdb.ref('.info/connected');
-  const onC=cRef.on('value',sn=>{const ok=sn.val()===true;$('#conn').textContent=ok?'':'Verbinde neu…';
-    if(ok&&meRef){meRef.onDisconnect().remove();meRef.set(myP).catch(()=>{})}});
-  unsub.push(()=>cRef.off('value',onC));
-  $('#err').textContent='';
-}
+// ---------- Mitspieler, Spielstart, Verlassen ----------
+function saveLocals(){if(mode!=='online')return;try{sessionStorage.setItem('wl_loc_'+code,JSON.stringify(locals.slice(1).map(l=>({pid:l.pid,nm:l.P.nm}))))}catch(e){}}
+function loadLocals(c){try{const a=JSON.parse(sessionStorage.getItem('wl_loc_'+c)||'[]');return Array.isArray(a)?a.filter(x=>x&&/^p[a-z0-9]{7}$/.test(x.pid)&&typeof x.nm==='string').slice(0,11):[]}catch(e){return[]}}
+function resetState(){remote=[];G=null;lastG=null;HP=null;active=null;phk='';sel=[];chatSig='';chatAsSig='';nhT=0;$('#ta').value=''}
 const newCode=()=>{const a='abcdefghjkmnpqrstuvwxyz23456789';return Array.from({length:4},()=>a[Math.floor(Math.random()*a.length)]).join('')};
-$('#create').onclick=()=>enter(newCode(),true);
-$('#join').onclick=()=>{const c=$('#jc').value.trim().toLowerCase();if(!/^[a-z0-9]{3,8}$/.test(c)){$('#err').textContent='Der Code besteht aus 3–8 Buchstaben oder Zahlen.';return}enter(c,false)};
+const btns=on=>{$('#create').disabled=$('#join').disabled=!on||!NET};
+async function enterOnline(c,asHost){
+  const n=san($('#nm').value,20);
+  if(!n){$('#err').textContent='Bitte gib zuerst deinen Namen ein.';$('#nm').focus();return}
+  if(!NET)return;
+  try{localStorage.setItem('wl_nm',n)}catch(e){}
+  $('#err').textContent='Verbinde…';btns(false);
+  try{
+    if(asHost){for(let i=0;i<6;i++){if((await NET.exists(c))!==true)break;c=newCode()}}
+    else if((await NET.exists(c))===false){$('#err').textContent='Kein Spiel mit dem Code „'+c.toUpperCase()+'“ gefunden. Stimmt der Code?';btns(true);return}
+  }catch(e){$('#err').textContent='Keine Verbindung zur Datenbank. Sind die Firebase-Regeln eingefügt?';btns(true);return}
+  resetState();
+  const now=Date.now();
+  locals=[{pid:pid0,P:{pid:pid0,nm:n,since:now}}];
+  loadLocals(c).forEach((x,i)=>{if(x.pid!==pid0)locals.push({pid:x.pid,P:{pid:x.pid,nm:san(x.nm,20)||'?',since:now+i+1}})});
+  if(asHost){locals[0].P.host=true;locals[0].P.g=fresh()}
+  try{RM=await NET.join(c)}catch(e){RM=null;locals=[];$('#err').textContent='Beitreten hat nicht geklappt. Versuch es nochmal.';btns(true);return}
+  mode='online';code=c;btns(true);$('#err').textContent='';
+  try{location.hash=c}catch(e){}
+  for(const l of locals)RM.publish(l.pid);
+  tick();
+}
+function enterSolo(){
+  resetState();mode='solo';code='';
+  RM={publish(){},drop(){},leave(){}};
+  const n=san($('#nm').value,20)||'Spieler 1',id=rid();
+  locals=[{pid:id,P:{pid:id,nm:n,since:Date.now(),host:true,g:fresh()}}];
+  tick();setTimeout(()=>$('#ln').focus(),0);
+}
+function addLocal(){
+  const n=san($('#ln').value,20);
+  if(!n){$('#addnote').textContent='Gib einen Namen ein.';return}
+  if(locals.length>=12){$('#addnote').textContent='Auf einem Gerät gehen höchstens 12 Personen.';return}
+  if(all().some(x=>x.nm.toLowerCase()===n.toLowerCase())){$('#addnote').textContent='Den Namen gibt es schon – nimm einen anderen.';return}
+  const id=rid();locals.push({pid:id,P:{pid:id,nm:n,since:Date.now()}});
+  $('#ln').value='';$('#addnote').textContent=mode==='online'?n+' spielt jetzt auf diesem Gerät mit.':'';
+  saveLocals();if(RM)RM.publish(id);tick();$('#ln').focus();
+}
+function leaveGame(){
+  if(RM)RM.leave();RM=null;mode=null;locals=[];resetState();code='';
+  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}
+  tick();
+}
+$('#create').onclick=()=>enterOnline(newCode(),true);
+$('#join').onclick=()=>{const c=$('#jc').value.trim().toLowerCase();if(!/^[a-z0-9]{3,8}$/.test(c)){$('#err').textContent='Der Code besteht aus 3–8 Buchstaben oder Zahlen.';return}enterOnline(c,false)};
 $('#jc').onkeydown=e=>{if(e.key==='Enter')$('#join').click()};
-$('#leave').onclick=()=>{unsub.forEach(f=>{try{f()}catch(e){}});unsub=[];const r=meRef;meRef=null;R=null;peers=[];myP={};G=null;
-  if(r){r.onDisconnect().cancel();r.remove().catch(()=>{})}
-  try{history.replaceState(null,'',location.pathname+location.search)}catch(e){}tick()};
+$('#solo').onclick=enterSolo;
+$('#addbtn').onclick=addLocal;
+$('#ln').onkeydown=e=>{if(e.key==='Enter')addLocal()};
+$('#lplayers').onclick=e=>{const b=e.target.closest('button[data-rm]');if(!b)return;const id=b.dataset.rm;if(id===locals[0].pid)return;
+  locals=locals.filter(l=>l.pid!==id);if(RM)RM.drop(id);saveLocals();tick()};
+$('#leave').onclick=leaveGame;
 $('#copylink').onclick=()=>{const u=location.origin+location.pathname+'#'+code;
   (navigator.clipboard?navigator.clipboard.writeText(u):Promise.reject()).then(()=>{$('#copylink').textContent='Link kopiert ✓'},()=>{$('#copylink').textContent=u});
   setTimeout(()=>{$('#copylink').textContent='Einladungslink kopieren'},4000)};
-$('#takeover').onclick=()=>setP({host:true,g:{...(lastG||fresh()),ts:Date.now()}});
+$('#takeover').onclick=()=>{if(locals[0])setP(locals[0].pid,{host:true,g:{...(lastG||fresh()),ts:Date.now()}})};
+
+// ---------- Spielleiter ----------
+function optChange(){if(!HP||!G)return;setG({...G,opt:{k:+$('#k').value||1,kr:$('#kr').checked,sw:$('#sw').value,lk:$('#lk').checked,an:$('#an').checked,sid:$('#setsel').value||'std'}})}
+['#k','#kr','#sw','#lk','#an','#setsel'].forEach(s=>{$(s).onchange=optChange});
 $('#startbtn').onclick=startRound;
 $('#next').onclick=startRound;
+$('#resetsc').onclick=()=>{if(G){setG({...G,sc:{},roster:null,gain:null});$('#startnote').textContent='Punkte wurden auf 0 gesetzt.'}};
 $('#tolobby').onclick=()=>setG({...G,ph:'lobby'});
 $('#tovote').onclick=()=>setG({...G,ph:'vote'});
 $('#forcereveal').onclick=()=>setG({...G,ph:'reveal'});
-$('#forceend').onclick=()=>finish(list());
-$('#send').onclick=()=>{const t=$('#ta').value.trim().slice(0,200);if(!t||!G)return;setP({ans:{r:G.id,a:t}});$('#sent').textContent='Gesendet ✓';$('#send').textContent='Antwort ändern'};
-$('#alist').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||!G)return;const id=b.dataset.v,k=Math.min(G.k||1,pl().length-1);
-  if(sel.includes(id))sel=sel.filter(x=>x!==id);else{sel.push(id);while(sel.length>k)sel.shift()}tick()};
-$('#votebtn').onclick=()=>{if(!G)return;setP({vote:{r:G.id,v:sel.slice()}});$('#voted').textContent='Abgestimmt ✓ (änderbar)'};
-$('#cform').onsubmit=e=>{e.preventDefault();const t=$('#cin').value.trim().slice(0,160);if(!t||!R)return;$('#cin').value='';setP({chat:[...(myP.chat||[]),{t:Date.now(),x:t}].slice(-12)})};
+$('#forceend').onclick=()=>{if(HP&&G&&G.ph==='vote')finish(all())};
 
+// ---------- Antworten & Abstimmen ----------
+$('#apasslist').onclick=e=>{const b=e.target.closest('button[data-open]');if(!b||!G)return;active=b.dataset.open;
+  const x=all().find(y=>y.pid===active),a=x&&x.p.ans&&x.p.ans.r===G.id?x.p.ans.a:'';$('#ta').value=a||'';$('#sent').textContent='';tick();$('#ta').focus()};
+$('#hidebtn').onclick=()=>{active=null;$('#ta').value='';tick()};
+$('#send').onclick=()=>{if(!G||G.ph!=='answer')return;const my=mine(),multi=my.length>1,cur=multi?active:(my[0]&&my[0].pid);if(!cur)return;
+  const t=san($('#ta').value,200);if(!t){$('#sent').textContent='Schreib zuerst eine Antwort.';return}
+  if(multi){active=null;$('#ta').value=''}else $('#sent').textContent='Gesendet ✓';
+  setP(cur,{ans:{r:G.id,a:t}})};
+$('#vpasslist').onclick=e=>{const b=e.target.closest('button[data-vopen]');if(!b||!G)return;active=b.dataset.vopen;
+  const x=all().find(y=>y.pid===active),v=x&&x.p.vote&&x.p.vote.r===G.id?x.p.vote.v:[];sel=Array.isArray(v)?v.slice():[];tick()};
+$('#vcancel').onclick=()=>{active=null;sel=[];tick()};
+$('#alist').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b||!G||G.ph!=='vote')return;const id=b.dataset.v,need=Math.min(G.k||1,pl().length-1);
+  if(sel.includes(id))sel=sel.filter(x=>x!==id);else{sel.push(id);while(sel.length>need)sel.shift()}tick()};
+$('#votebtn').onclick=()=>{if(!G||G.ph!=='vote')return;const my=mine(),multi=my.length>1,cur=multi?active:(my[0]&&my[0].pid);if(!cur)return;
+  const need=Math.min(G.k||1,pl().length-1);if(sel.length!==need)return;const v=sel.slice();
+  if(multi){active=null;sel=[]}else $('#voted').textContent='Abgestimmt ✓ (änderbar)';
+  setP(cur,{vote:{r:G.id,v}})};
+$('#cform').onsubmit=e=>{e.preventDefault();if(mode!=='online'||!locals.length)return;const t=san($('#cin').value,160);if(!t)return;
+  const who=locals.length>1&&L($('#chatas').value)?$('#chatas').value:locals[0].pid;const l=L(who);$('#cin').value='';
+  setP(who,{chat:[...(l.P.chat||[]),{t:Date.now(),x:t}].slice(-12)})};
+
+// ---------- Fragen-Sets ----------
+const mergeSets=()=>{const m=new Map();for(const s of [...privSets,...pubSets]){const o=m.get(s.id);if(!o||s.t>o.t)m.set(s.id,s)}sets=[...m.values()].sort((a,b)=>b.t-a.t)};
+const cleanSet=d=>({t:+d.t||0,name:san(d.name,40)||'Ohne Namen',pairs:(Array.isArray(d.pairs)?d.pairs:Object.values(d.pairs||{})).filter(p=>p&&typeof p.a==='string'&&typeof p.b==='string').map(p=>[san(p.a,150),san(p.b,150)]).filter(p=>p[0]&&p[1])});
+const refreshSets=()=>{mergeSets();if(view==='sets'&&$('#sets-edit').classList.contains('hide'))renderSetList();tick()};
 function renderSetList(){
   $('#slist').innerHTML=sets.length?sets.map(s=>`<li><b>${esc(s.name)}</b><span class="tag ${s.pub?'red':''}">${s.pub?'Für alle':'Privat'}</span><span class="mute">${s.pairs.length} Paare</span><button class="btn alt" data-p="${esc(s.id)}">${s.pub?'Privat machen':'Für alle freigeben'}</button><button class="btn alt" data-e="${esc(s.id)}">Bearbeiten</button><button class="btn alt" data-d="${esc(s.id)}">${delArm===s.id?'Wirklich löschen?':'Löschen'}</button></li>`).join(''):'<li class="mute">Noch keine Sets. Erstelle dein erstes!</li>';
 }
@@ -479,82 +625,134 @@ function openEditor(id){
   editId=id;const s=sets.find(x=>x.id===id);
   $('#sname').value=s?s.name:'';$('#spub').checked=!!(s&&s.pub);$('#pairs').innerHTML='';$('#bulk').value='';$('#setmsg').textContent='';
   (s&&s.pairs.length?s.pairs:[['','']]).forEach(p=>pairRow(p[0],p[1]));
-  $('#sets-list').classList.add('hide');$('#sets-edit').classList.remove('hide');$('#sname').focus();
+  vis('#sets-list',false);vis('#sets-edit',true);$('#sname').focus();
 }
-function closeEditor(){$('#sets-edit').classList.add('hide');$('#sets-list').classList.remove('hide');renderSetList()}
+function closeEditor(){vis('#sets-edit',false);vis('#sets-list',true);renderSetList()}
 function openSets(){view='sets';delArm=null;closeEditor();tick();window.scrollTo(0,0)}
 $('#opensets').onclick=openSets;$('#opensets2').onclick=openSets;
 $('#closesets').onclick=()=>{view='main';tick()};
 $('#newset').onclick=()=>openEditor(null);
 $('#canceledit').onclick=closeEditor;
 $('#addpair').onclick=()=>pairRow().querySelector('.qa').focus();
-$('#bulkadd').onclick=()=>{let n=0;for(const line of $('#bulk').value.split('\n')){const [a,b]=line.split('|').map(x=>(x||'').trim());if(a&&b){
+$('#bulkadd').onclick=()=>{let n=0;for(const line of $('#bulk').value.split('\n')){const [a,b]=line.split('|').map(x=>san(x,150));if(a&&b){
   const empty=[...document.querySelectorAll('#pairs .pair')].find(p=>!p.querySelector('.qa').value.trim()&&!p.querySelector('.qb').value.trim());if(empty)empty.remove();
-  pairRow(a.slice(0,150),b.slice(0,150));n++}}
+  pairRow(a,b);n++}}
   $('#bulk').value='';$('#setmsg').textContent=n?n+' Paare übernommen – noch speichern!':'Keine Zeile mit | gefunden.'};
-$('#slist').onclick=async e=>{const b=e.target.closest('button');if(!b)return;
+const alertMsg=t=>{$('#slist').insertAdjacentHTML('afterbegin',`<li style="color:var(--red)">${esc(t)}</li>`)};
+async function moveSet(s,pub,body){
+  body=body||{name:s.name,pairs:s.pairs.map(p=>({a:p[0],b:p[1]})),t:Date.now()};
+  await SB.save(s.id,pub,body);
+  if(s.pub!==undefined&&s.pub!==pub)await SB.del(s.id,s.pub);
+}
+$('#slist').onclick=async e=>{const b=e.target.closest('button');if(!b||!SB)return;
   if(b.dataset.e)openEditor(b.dataset.e);
   if(b.dataset.p){const s=sets.find(x=>x.id===b.dataset.p);if(!s)return;b.disabled=true;
     try{await moveSet(s,!s.pub)}catch(err){alertMsg('Ändern hat nicht geklappt. Versuch es nochmal.')}b.disabled=false}
   if(b.dataset.d){const id=b.dataset.d,s=sets.find(x=>x.id===id);if(!s)return;if(delArm!==id){delArm=id;renderSetList();return}
-    delArm=null;try{await fdb.ref(col(s.pub)+'/'+id).remove()}catch(err){alertMsg('Löschen hat nicht geklappt.')}}};
-async function moveSet(s,pub,body){
-  body=body||{name:s.name,pairs:s.pairs.map(p=>({a:p[0],b:p[1]})),t:Date.now()};
-  await fdb.ref(col(pub)+'/'+s.id).set(body);
-  if(s.pub!==pub)await fdb.ref(col(s.pub)+'/'+s.id).remove();
-}
-const alertMsg=t=>{$('#slist').insertAdjacentHTML('afterbegin',`<li style="color:var(--red)">${esc(t)}</li>`)};
+    delArm=null;try{await SB.del(id,s.pub)}catch(err){alertMsg('Löschen hat nicht geklappt.')}}};
 $('#saveset').onclick=async()=>{
-  const name=$('#sname').value.trim();
-  const rows=[...document.querySelectorAll('#pairs .pair')].map(p=>[p.querySelector('.qa').value.trim(),p.querySelector('.qb').value.trim()]);
+  if(!SB)return;
+  const name=san($('#sname').value,40);
+  const rows=[...document.querySelectorAll('#pairs .pair')].map(p=>[san(p.querySelector('.qa').value,150),san(p.querySelector('.qb').value,150)]);
   const half=rows.filter(r=>(r[0]&&!r[1])||(!r[0]&&r[1])).length,full=rows.filter(r=>r[0]&&r[1]);
   if(!name){$('#setmsg').textContent='Gib dem Set einen Namen.';$('#sname').focus();return}
   if(half){$('#setmsg').textContent=half+' Paar(e) sind nur halb ausgefüllt. Bitte beide Fragen eintragen oder das Paar entfernen.';return}
   if(!full.length){$('#setmsg').textContent='Füge mindestens ein Fragenpaar hinzu.';return}
   const btn=$('#saveset');btn.disabled=true;$('#setmsg').textContent='Speichere…';
-  try{const pub=$('#spub').checked,old=sets.find(x=>x.id===editId);
-    const id=old?old.id:fdb.ref('drafts').push().key;
-    await moveSet(old||{id,pub},pub,{name:name.slice(0,40),pairs:full.map(r=>({a:r[0],b:r[1]})),t:Date.now()});
+  try{const pub=$('#spub').checked,old=sets.find(x=>x.id===editId),id=old?old.id:SB.newId();
+    await moveSet(old||{id},pub,{name,pairs:full.map(r=>({a:r[0],b:r[1]})),t:Date.now()});
     editId=id;$('#setmsg').textContent='Gespeichert ✓';setTimeout(closeEditor,600);
   }catch(err){$('#setmsg').textContent='Speichern hat nicht geklappt. Bist du als Besitzer angemeldet?'}
   btn.disabled=false;
 };
 
+// ---------- Verbindung: Firebase (GitHub) oder Claude (Artefakt) ----------
 const FB={apiKey:"AIzaSyB00KNcLZKCRK-Di3-EM8GCWdWeebAEYJs",authDomain:"wer-luegt.firebaseapp.com",databaseURL:"https://wer-luegt-default-rtdb.europe-west1.firebasedatabase.app",projectId:"wer-luegt",storageBucket:"wer-luegt.firebasestorage.app",messagingSenderId:"774794423474",appId:"1:774794423474:web:81382f25c9e7cca69dadab"};
-let fdb=null,auth=null,authUser=null,ownerUid,draftsOn=false;
-const toSets=(v,pub)=>Object.entries(v||{}).map(([id,d])=>({id,pub,...cleanSet(d||{})}));
-const refreshSets=()=>{mergeSets();if(view==='sets'&&$('#sets-edit').classList.contains('hide'))renderSetList();tick()};
-function updateOwn(){
-  isOwn=!!(authUser&&ownerUid&&authUser.uid===ownerUid);
-  if(isOwn&&!draftsOn){draftsOn=true;fdb.ref('drafts').on('value',sn=>{privSets=toSets(sn.val(),false);refreshSets()},()=>{})}
-  if(!isOwn&&draftsOn){draftsOn=false;fdb.ref('drafts').off();privSets=[]}
-  if(!isOwn&&view==='sets')view='main';
-  renderAuth();refreshSets();
-}
-function renderAuth(){
-  const box=$('#authline');let t='',b=[];
-  if(!authUser){t='Fragen-Sets verwalten (nur Besitzer):';b=[['Mit Google anmelden','in']]}
-  else if(ownerUid===null){t='Angemeldet als '+(authUser.email||'Google-Konto')+'. Noch kein Besitzer festgelegt.';b=[['Mich als Besitzer festlegen','claim'],['Abmelden','out']]}
-  else if(isOwn){t='Angemeldet als Besitzer ('+(authUser.email||'')+').';b=[['Abmelden','out']]}
-  else if(ownerUid!==undefined){t='Angemeldet als '+(authUser.email||'Google-Konto')+' – das ist nicht das Besitzer-Konto.';b=[['Abmelden','out']]}
-  box.innerHTML='<span></span> '+b.map(x=>`<button class="lb" data-a="${x[1]}">${x[0]}</button>`).join(' ');
-  box.firstChild.textContent=t;
-}
-$('#authline').onclick=e=>{const a=e.target.closest('button')&&e.target.closest('button').dataset.a;if(!a)return;
-  if(a==='in'){const pv=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(pv).catch(er=>{
-    if(er.code==='auth/popup-blocked'||er.code==='auth/operation-not-supported-in-environment')auth.signInWithRedirect(pv);
-    else if(er.code!=='auth/popup-closed-by-user'&&er.code!=='auth/cancelled-popup-request')$('#authline').insertAdjacentText('beforeend',er.code==='auth/unauthorized-domain'?' Diese Adresse ist in Firebase noch nicht als autorisierte Domain eingetragen.':' Anmeldung fehlgeschlagen ('+er.code+').')})}
-  if(a==='out')auth.signOut();
-  if(a==='claim')fdb.ref('config/owner').set(authUser.uid).catch(()=>$('#authline').insertAdjacentText('beforeend',' Das hat nicht geklappt – ist schon ein Besitzer festgelegt?'));
-};
-try{
-  firebase.initializeApp(FB);fdb=firebase.database();auth=firebase.auth();db=fdb;room=true;
-  $('#create').disabled=$('#join').disabled=false;$('#err').textContent='';
+function startFirebase(){
+  firebase.initializeApp(FB);const fdb=firebase.database(),auth=firebase.auth();
+  let authUser=null,ownerUid,draftsOn=false;
+  NET={
+    async exists(c){return (await fdb.ref('rooms/'+c+'/players').once('value')).exists()},
+    async join(c){
+      const base=fdb.ref('rooms/'+c+'/players'),refs={},offs=[];
+      const room={
+        publish(id){const l=L(id);if(!l)return;if(!refs[id]){refs[id]=base.child(id);refs[id].onDisconnect().remove()}refs[id].set(clean(l.P)).catch(()=>{})},
+        drop(id){const r=refs[id];if(r){delete refs[id];r.onDisconnect().cancel();r.remove().catch(()=>{})}},
+        leave(){offs.forEach(f=>{try{f()}catch(e){}});for(const id of Object.keys(refs))room.drop(id)}};
+      const onV=base.on('value',s=>{const v=s.val()||{};remote=Object.keys(v).map(k=>({...(v[k]||{}),pid:k}));tick()},()=>{$('#conn').textContent='Verbindung verloren. Lade die Seite neu.'});
+      offs.push(()=>base.off('value',onV));
+      const cr=fdb.ref('.info/connected');
+      const onC=cr.on('value',s=>{const ok=s.val()===true;$('#conn').textContent=ok?'':'Verbinde neu…';
+        if(ok)for(const l of locals){if(refs[l.pid])refs[l.pid].onDisconnect().remove();room.publish(l.pid)}});
+      offs.push(()=>cr.off('value',onC));
+      return room;
+    }
+  };
+  const col=pub=>pub?'pubsets':'drafts';
+  SB={newId:()=>fdb.ref('drafts').push().key,save:(id,pub,body)=>fdb.ref(col(pub)+'/'+id).set(body),del:(id,pub)=>fdb.ref(col(pub)+'/'+id).remove()};
+  const toSets=(v,pub)=>Object.entries(v||{}).map(([id,d])=>({id,pub,...cleanSet(d||{})}));
+  function updateOwn(){
+    isOwn=!!(authUser&&ownerUid&&authUser.uid===ownerUid);
+    if(isOwn&&!draftsOn){draftsOn=true;fdb.ref('drafts').on('value',sn=>{privSets=toSets(sn.val(),false);refreshSets()},()=>{})}
+    if(!isOwn&&draftsOn){draftsOn=false;fdb.ref('drafts').off();privSets=[]}
+    if(!isOwn&&view==='sets')view='main';
+    renderAuth();refreshSets();
+  }
+  function renderAuth(){
+    const box=$('#authline');let t='',b=[];
+    if(!authUser){t='Fragen-Sets verwalten (nur Besitzer):';b=[['Mit Google anmelden','in']]}
+    else if(ownerUid===null){t='Angemeldet als '+(authUser.email||'Google-Konto')+'. Noch kein Besitzer festgelegt.';b=[['Mich als Besitzer festlegen','claim'],['Abmelden','out']]}
+    else if(isOwn){t='Angemeldet als Besitzer ('+(authUser.email||'')+').';b=[['Abmelden','out']]}
+    else if(ownerUid!==undefined){t='Angemeldet als '+(authUser.email||'Google-Konto')+' – das ist nicht das Besitzer-Konto.';b=[['Abmelden','out']]}
+    box.innerHTML='<span></span> '+b.map(x=>`<button class="lb" data-a="${x[1]}">${x[0]}</button>`).join(' ');
+    box.firstChild.textContent=t;
+  }
+  $('#authline').onclick=e=>{const bt=e.target.closest('button');const a=bt&&bt.dataset.a;if(!a)return;
+    if(a==='in'){const pv=new firebase.auth.GoogleAuthProvider();auth.signInWithPopup(pv).catch(er=>{
+      if(er.code==='auth/popup-blocked'||er.code==='auth/operation-not-supported-in-environment')auth.signInWithRedirect(pv);
+      else if(er.code!=='auth/popup-closed-by-user'&&er.code!=='auth/cancelled-popup-request')$('#authline').insertAdjacentText('beforeend',er.code==='auth/unauthorized-domain'?' Diese Adresse ist in Firebase noch nicht als autorisierte Domain eingetragen.':' Anmeldung fehlgeschlagen ('+er.code+').')})}
+    if(a==='out')auth.signOut();
+    if(a==='claim')fdb.ref('config/owner').set(authUser.uid).catch(()=>$('#authline').insertAdjacentText('beforeend',' Das hat nicht geklappt – ist schon ein Besitzer festgelegt?'));
+  };
   fdb.ref('pubsets').on('value',sn=>{pubSets=toSets(sn.val(),true);refreshSets()},()=>{});
   fdb.ref('config/owner').on('value',sn=>{ownerUid=sn.val()||null;updateOwn()},()=>{ownerUid=null;updateOwn()});
   auth.onAuthStateChanged(u=>{authUser=u;updateOwn()});
-  renderAuth();
-}catch(e){$('#err').textContent='Verbindung zu Firebase fehlgeschlagen. Prüfe deine Internetverbindung und lade neu.'}
+  renderAuth();btns(true);$('#err').textContent='';
+}
+function startClaude(){
+  const to=setTimeout(()=>{if(!NET)$('#err').textContent='Die Online-Verbindung dauert länger als üblich… „Alle auf einem Gerät“ geht trotzdem.'},10000);
+  claude.use('room').then(r=>{clearTimeout(to);clRoom=r;
+    if(!r){$('#err').textContent='Online-Spiel geht hier nicht: Öffne die Seite angemeldet bei claude.ai mit einer Einladung. „Alle auf einem Gerät“ geht trotzdem.';return}
+    NET={
+      async exists(){return null},
+      async join(c){
+        const rm=await clRoom.join('wl-'+c),offs=[];
+        const push=()=>{const ps={};for(const l of locals)ps[l.pid]=clean(l.P);
+          while(enc.encode(JSON.stringify({ps})).length>3900){let best=null;
+            for(const l of locals)if(l.P.chat&&l.P.chat.length&&(!best||l.P.chat[0].t<best.P.chat[0].t))best=l;
+            if(!best)break;best.P.chat=best.P.chat.slice(1);if(!best.P.chat.length)delete best.P.chat;ps[best.pid]=clean(best.P)}
+          rm.presence({ps}).catch(()=>{})};
+        offs.push(rm.onPeers(ch=>{const arr=[];for(const p of ch.peers){if(p.sameTab)continue;const m=p.presence&&p.presence.ps;
+          if(m&&typeof m==='object')for(const k of Object.keys(m)){const v=m[k];if(v&&typeof v==='object'&&/^p[a-z0-9]{7}$/.test(k))arr.push({...v,pid:k})}}remote=arr;tick()}));
+        offs.push(rm.onConnection(ok=>{$('#conn').textContent=ok?'':'Verbinde neu…'}));
+        return{publish:push,drop:push,leave(){offs.forEach(f=>{try{f()}catch(e){}});rm.leave().catch(()=>{})}};
+      }
+    };
+    btns(true);$('#err').textContent='';
+  }).catch(()=>{clearTimeout(to);$('#err').textContent='Online-Verbindung fehlgeschlagen. „Alle auf einem Gerät“ geht trotzdem.'});
+  claude.use('user').then(async u=>{isOwn=!!(u&&await u.isOwner().catch(()=>false));tick()}).catch(()=>{});
+  claude.use('db').then(d=>{if(!d)return;
+    const col=pub=>pub?'sets':'drafts';
+    SB={newId:()=>d.collection('drafts').doc().id,save:(id,pub,body)=>d.collection(col(pub)).doc(id).set(body),del:(id,pub)=>d.collection(col(pub)).doc(id).delete()};
+    const sub=pub=>d.collection(col(pub)).onSnapshot(snap=>{const arr=snap.docs.filter(x=>x.exists).map(x=>({id:x.id,pub,...cleanSet(x.data()||{})}));
+      if(pub)pubSets=arr;else privSets=arr;refreshSets()},()=>{});
+    sub(true);sub(false);tick();
+  }).catch(()=>{});
+}
+if(window.firebase&&firebase.initializeApp){try{startFirebase()}catch(e){NET=null;$('#err').textContent='Verbindung zu Firebase fehlgeschlagen. „Alle auf einem Gerät“ geht trotzdem.'}}
+else if(window.claude&&claude.use)startClaude();
+else $('#err').textContent='Keine Online-Verbindung möglich. „Alle auf einem Gerät“ geht trotzdem.';
+tick();
 }
 </script>
 </body>
